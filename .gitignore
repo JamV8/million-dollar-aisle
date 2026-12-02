@@ -1,0 +1,19 @@
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Cached raw download (re-created by R/01_build_features.R)
+data/raw/
+
+# Quarto
+/.quarto/
+report/*_files/
+report/.quarto/
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/
