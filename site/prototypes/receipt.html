@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Long Receipt</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#f5f2e8; --ink:#1c1b18; --dim:#5d5b54; --red:#c0241a; --stamp:#2148b0;
+  --counter:#8b998f; --tillh:46px;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono","Courier New",monospace;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .16 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --pgrain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .24 0 0 0 .34 -.13'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html{background:var(--counter)}
+body{margin:0;padding:32px 0 var(--tillh);font:400 16px/1.6 var(--mono);color:var(--ink);overflow-x:hidden;-webkit-text-size-adjust:100%}
+
+/* the counter-top */
+.counter{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(circle at 22% 31%,rgba(255,255,255,.2) 0 1px,transparent 1.6px) 0 0/37px 41px,
+  radial-gradient(circle at 68% 62%,rgba(22,34,27,.2) 0 1px,transparent 1.7px) 0 0/53px 47px,
+  radial-gradient(circle at 41% 79%,rgba(22,34,27,.12) 0 1.6px,transparent 2.2px) 0 0/89px 97px,
+  var(--grain),
+  radial-gradient(120% 95% at 50% 38%,#96a49a,#7b8980)}
+
+/* the receipt */
+.paper{position:relative;width:min(520px,100%);margin:0 auto;padding:26px 38px 30px;
+  background:
+   linear-gradient(90deg,rgba(70,58,30,.09),transparent 4%,transparent 96%,rgba(70,58,30,.1)),
+   repeating-linear-gradient(180deg,transparent 0 47px,rgba(110,100,80,.04) 47px 50px,transparent 50px 131px,rgba(255,255,255,.22) 131px 133px),
+   var(--pgrain),var(--paper);
+  box-shadow:0 2px 5px rgba(22,34,27,.22),0 14px 38px rgba(22,34,27,.32)}
+.paper::before{content:"";position:absolute;left:0;right:0;top:-8px;height:9px;
+  background:linear-gradient(-45deg,var(--paper) 6px,transparent 0) 0 100%/12px 12px repeat-x,
+             linear-gradient(45deg,var(--paper) 6px,transparent 0) 0 100%/12px 12px repeat-x;
+  filter:drop-shadow(0 -1px 1px rgba(22,34,27,.18))}
+.paper>*{position:relative;z-index:1}
+#ink{position:absolute;left:0;top:0;width:100%;z-index:3;pointer-events:none;mix-blend-mode:multiply}
+.paper>.streaks{position:absolute;inset:0;z-index:5;pointer-events:none;background:
+  linear-gradient(90deg,transparent 23.1%,rgba(245,242,232,.62) 23.1% 23.36%,transparent 23.36% 71.6%,rgba(245,242,232,.4) 71.6% 71.8%,transparent 71.8%)}
+
+.rule{overflow:hidden;white-space:nowrap;line-height:1;margin:.95em 0;opacity:.8;user-select:none;width:100%;width:round(down,100%,2ch)}
+.rule::before{content:"- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"}
+.rule.eq::before{content:"============================================================"}
+
+.stamp{display:table;margin:0 6px 14px auto;padding:.34em .8em .3em;font-size:.72em;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--stamp);border:2px solid;border-radius:3px;box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 3px currentColor;
+  transform:rotate(-3.5deg);mix-blend-mode:multiply;opacity:.9;
+  -webkit-mask-image:var(--rough);mask-image:var(--rough);
+  --rough:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70'%3E%3Cfilter id='r'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 0 0 0 2.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23r)'/%3E%3C/svg%3E")}
+h1{margin:0;font:900 min(3.4em,11.6vw)/.98 "Doto",var(--mono);text-transform:uppercase;text-align:center;letter-spacing:-.01em}
+.lead{margin:0;font-size:1em;line-height:1.55;text-wrap:pretty}
+p{margin:0 0 1em;text-wrap:pretty}
+p b{font-weight:600}
+.it{display:flex;align-items:baseline;gap:.6ch;text-transform:uppercase;font-weight:500;white-space:nowrap;line-height:1.5}
+.it i{flex:1;overflow:hidden;font-style:normal;opacity:.5;min-width:1ch}
+.it i::before{content:"..........................................................................";letter-spacing:.14em}
+.it b{font-weight:600}
+.fig{position:relative;margin:.7em 0 .4em}
+.gh{position:absolute;pointer-events:none}
+#f0{height:236px;margin-top:1em}
+.cap{margin:.2em 0 0;text-align:center;text-transform:uppercase;letter-spacing:.18em;font-size:.72em;color:var(--dim)}
+
+.no{margin:1.5em 0 0;text-align:center;font-size:.72em;letter-spacing:.3em;color:var(--dim)}
+h2{margin:.5em 0 1.05em;font-size:1.08em;font-weight:600;letter-spacing:.21em;text-indent:.21em;text-transform:uppercase;text-align:center;line-height:1.2;transform:scaleY(1.5)}
+.blk{margin:.2em 0 .75em}
+.tot{font-weight:600}
+
+svg{display:block;overflow:visible;font-family:var(--mono)}
+.tk{font-size:10.5px;fill:var(--ink);letter-spacing:.03em}
+.ll{font-size:10.5px;fill:#55534d}
+.rl{fill:var(--red);font-weight:600;font-size:12.5px}
+.ll,.rl{paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}
+.gr{stroke:var(--ink);stroke-dasharray:1 6;opacity:.42}
+.ax{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 3}
+.ho{stroke:var(--ink);stroke-width:1.3;stroke-dasharray:2 4}
+.pen{fill:none;stroke:#d5372a;stroke-width:1.9;stroke-linecap:round;opacity:.88;mix-blend-mode:multiply;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s 1s ease-out}
+.seen .pen{stroke-dashoffset:0}
+
+.it4{display:flex;align-items:baseline;text-transform:uppercase;font-weight:600;white-space:nowrap;margin-top:.75em;line-height:1.45}
+.it4 .nm{flex:1;overflow:hidden}
+.it4 .n{flex:none;width:7.4ch;text-align:right}
+.it4 .n+.n{width:8.8ch}
+.it4.th{font-weight:400;color:var(--dim);margin-top:0}
+.it4.sub{margin:0}
+.key{display:flex;justify-content:space-between;gap:1ch;font-size:.72em;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.key u{display:inline-block;width:2.4em;height:.62em;margin-right:.5em;text-decoration:none;background:radial-gradient(circle,var(--ink) 0 1.2px,transparent 1.5px) 0 0/3.6px 3.6px}
+.key s{text-decoration:none;font-weight:600;font-size:1.25em;line-height:1;color:var(--ink);margin-right:.5em}
+.strip{margin:.1em 0 .25em}
+.cash{overflow:hidden;white-space:nowrap;font-weight:600;line-height:1.05;height:1.05em}
+
+.next{margin:1.5em 0 1.4em;text-align:center;text-transform:uppercase;font-weight:600;letter-spacing:.12em;line-height:1.5}
+.next small{display:block;font-weight:400;font-size:.72em;letter-spacing:.3em;color:var(--dim);margin-bottom:.3em}
+.bc{height:54px;width:76%;margin:1.5em auto .5em}
+.ty{margin:0;text-align:center;letter-spacing:.28em;text-transform:uppercase;font-size:.74em}
+
+/* blocks print in, line-fed, as they leave the till */
+.js .pr{clip-path:inset(0 -30px 100% -30px)}
+.js .pr.on{animation:print .5s steps(9,end) both}
+@keyframes print{from{clip-path:inset(-12px -30px 100% -30px)}to{clip-path:inset(-12px -30px -12px -30px)}}
+
+/* the till the paper feeds out of */
+.till{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(640px,100%);height:var(--tillh);z-index:20;
+  display:flex;align-items:center;gap:10px;padding:9px 26px 0;border-radius:12px 12px 0 0;
+  background:linear-gradient(#3a433e,#262c29);box-shadow:0 -8px 22px rgba(22,34,27,.38),inset 0 1px 0 rgba(255,255,255,.09);
+  color:#c5cec7;font-size:10.5px;letter-spacing:.17em;text-transform:uppercase;white-space:nowrap}
+.till::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(540px,100%);height:8px;background:#0d100f;border-radius:0 0 4px 4px}
+.till::after{content:"";position:absolute;left:50%;top:-5px;transform:translateX(-50%);width:min(528px,100%);height:6px;
+  background:linear-gradient(-45deg,#b4bcb6 4px,transparent 0) 0 100%/8px 8px repeat-x,linear-gradient(45deg,#b4bcb6 4px,transparent 0) 0 100%/8px 8px repeat-x}
+.led{flex:none;width:7px;height:7px;border-radius:50%;background:#86cf90}
+.busy .led{animation:blink .28s steps(2,end) infinite}
+@keyframes blink{50%{background:#3c5a41}}
+#st{overflow:hidden;text-overflow:ellipsis}
+#pg{margin-left:auto;color:#8e9a92}
+
+@media (max-width:560px){
+  :root{--tillh:40px}
+  body{padding-top:13px;font-size:clamp(12.5px,3.72vw,14.5px)}
+  .paper{padding:20px 18px 26px}
+  #f0{height:228px}
+  .till{border-radius:0;padding:8px 16px 0;font-size:9.5px}
+  .tk,.ll{font-size:9.5px}.rl{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){
+  .js .pr,.js .pr.on{clip-path:none;animation:none}
+  .pen{transition:none}.busy .led{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="counter"></div>
+
+<main class="paper" id="paper">
+  <canvas id="ink" aria-hidden="true"></canvas>
+
+  <header>
+    <div class="stamp pr">Math 167R · Project 3</div>
+    <h1 class="pr">The Million-<br>Dollar Aisle</h1>
+    <div class="rule eq pr"></div>
+    <p class="lead pr">A grocery chain has $1,000,000 to spend on marketing. We followed 2,446 real households for a year to decide who should get it.</p>
+    <div class="rule pr"></div>
+    <div class="pr">
+      <div class="it"><span>Households followed</span><i></i><b id="nh"></b></div>
+      <div class="it"><span>To spend on marketing</span><i></i><b>$1,000,000</b></div>
+    </div>
+    <div class="fig pr" id="f0" role="img" aria-label="2,446 dots printed in the shape of a shopping cart"><canvas class="gh"></canvas></div>
+    <p class="cap pr">Each dot is one household.</p>
+  </header>
+
+  <section>
+    <div class="rule pr"></div>
+    <p class="no pr">* * * 2 / 4 * * *</p>
+    <h2 class="pr">Six kinds of shopper</h2>
+    <p class="pr">Sorted by how they actually shop, the households fall into six groups. Two of them, <b>43% of the households</b>, bring in <b>72% of sales</b>.</p>
+    <div class="fig pr" id="f1" role="img" aria-label="The dots grouped into six labelled blocks, one per segment"></div>
+  </section>
+
+  <section>
+    <div class="rule pr"></div>
+    <p class="no pr">* * * 3 / 4 * * *</p>
+    <h2 class="pr">The quiet leak</h2>
+    <p class="pr">Only 141 of 2,446 households never came back. The bigger loss is quieter: households that stay but spend less. Slipping High-Spenders went from <b>$238 a month</b> in January to <b>$78</b> in September.</p>
+    <div class="fig pr" id="f2"></div>
+  </section>
+
+  <section>
+    <div class="rule pr"></div>
+    <p class="no pr">* * * 4 / 4 * * *</p>
+    <h2 class="pr">Where the sales are</h2>
+    <p class="pr">Households are not sales. Everyday Regulars and Stock-Up Households are <b>43% of the dots</b> and <b>72% of the dollars</b>. Nearly Gone is 9% of the dots and half a percent of the dollars.</p>
+    <div class="fig pr" id="f3" role="img" aria-label="For each segment, a strip of dots sized by share of households above a row of dollar signs sized by share of sales"></div>
+  </section>
+
+  <footer>
+    <div class="rule eq pr"></div>
+    <p class="next pr"><small>* * * Thank you * * *</small>Next: how to split the $1,000,000.</p>
+    <div class="rule eq pr"></div>
+    <div class="bc pr" id="bc"></div>
+    <p class="ty pr">Math 167R · Project 3</p>
+  </footer>
+
+  <div class="streaks"></div>
+</main>
+
+<div class="till" aria-hidden="true"><span class="led"></span><span id="st">Scroll to print</span><span id="pg">1/4</span></div>
+
+<script src="proto-data.js"></script>
+<script>
+(()=>{'use strict';
+document.documentElement.classList.add('js');
+const M=window.MDA,H=M.hh,S=M.segments,N=H.seg.length;
+const $=s=>document.querySelector(s);
+const paper=$('#paper'),cv=$('#ink'),ctx=cv.getContext('2d'),till=$('.till');
+const figs=[0,1,2,3].map(b=>$('#f'+b));
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const fmt=n=>n.toLocaleString('en-US');
+const pct=(x,d)=>{const k=d?10:1;return(Math.round(x*100*k+1e-6)/k).toFixed(d?1:0)+'%'};
+const INK=['#1c1b18','#2a55c4','#cf2a1e','#17806a','#8f45b5','#8a887f','#86847b'];   // six inks + quiet grey
+const TXT=['#1c1b18','#2148b0','#c0241a','#0f6b58','#7438a3','#66645d'];
+const SLIP=2,QUIET=6;
+const BEATS=['The Million-Dollar Aisle','Six kinds of shopper','The quiet leak','Where the sales are'];
+let seed=167;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* per-dot constants */
+const mem=S.map(()=>[]);for(let i=0;i<N;i++)mem[H.seg[i]].push(i);
+const JX=new Float32Array(N),JY=new Float32Array(N),JA=new Float32Array(N),JR=new Float32Array(N);
+for(let i=0;i<N;i++){JX[i]=(rnd()-.5)*.7;JY[i]=(rnd()-.5)*.7;JA[i]=.74+rnd()*.26;JR[i]=.9+rnd()*.2}
+const ORD=[];for(let i=0;i<N;i++)if(H.seg[i]!==SLIP)ORD.push(i);mem[SLIP].forEach(i=>ORD.push(i));
+
+/* ink-dot sprites */
+const SPR=INK.map(c=>{const s=document.createElement('canvas');s.width=s.height=32;const g=s.getContext('2d');g.fillStyle=c;g.beginPath();g.arc(16,16,14,0,7);g.fill();return s});
+const dot=(g,c,x,y,r)=>{const d=r*2.286;g.drawImage(SPR[c],x-d/2,y-d/2,d,d)};
+
+/* static figure markup */
+$('#nh').textContent=fmt(M.totals.households);
+figs[1].innerHTML='<canvas class="gh"></canvas>'+S.map((s,k)=>`<div class="it" style="color:${TXT[k]}"><span>${s.name}</span><i></i><b>${fmt(s.households)}</b></div><div class="blk" id="b1_${k}"></div>`).join('')+
+  `<div class="rule eq"></div><div class="it tot"><span>Total households</span><i></i><b>${fmt(M.totals.households)}</b></div>`;
+const two=k=>pct(S[0][k]+S[1][k]);
+figs[3].innerHTML='<canvas class="gh"></canvas><div class="it4 th"><span class="nm">Group</span><span class="n">Dots</span><span class="n">Dollars</span></div>'+
+  '<div class="key"><span><u></u>1 dot = 1 household</span><span><s>$</s>= 1% of sales</span></div><div class="rule"></div>'+
+  S.map((s,k)=>`<div class="it4" style="color:${TXT[k]}"><span class="nm">${s.name}</span><span class="n">${pct(s.household_share,1)}</span><span class="n">${pct(s.sales_share,1)}</span></div>`+
+   `<div class="strip" id="b3_${k}"></div><div class="cash" id="c3_${k}" style="color:${TXT[k]}">${'$'.repeat(70)}</div>`+
+   (k===1?`<div class="rule"></div><div class="it4 sub"><span class="nm">Subtotal, first two</span><span class="n">${two('household_share')}</span><span class="n">${two('sales_share')}</span></div><div class="rule"></div>`:'')).join('');
+{let g='',x=0;while(x<100){const w=.6+rnd()*2.2,s=.6+rnd()*1.8;g+=`,var(--ink) ${x}% ${Math.min(100,x+w)}%,transparent ${Math.min(100,x+w)}% ${Math.min(100,x+w+s)}%`;x+=w+s}
+ $('#bc').style.background='linear-gradient(90deg'+g+')'}
+
+/* ---------- layout: every beat's target for every dot ---------- */
+let PW=0,PH=0,W=0,dpr=1,winH=0,winTop=0,MARG=0,FC=[0,0,0,0];
+const mk=()=>({x:new Float32Array(N),y:new Float32Array(N),r:new Float32Array(N),a:new Float32Array(N),c:new Uint8Array(N),d:new Float32Array(N)});
+const P=[mk(),mk(),mk(),mk()];
+
+function cart(w,h){                                   // the store logo, sampled on a dot-matrix grid
+  const U=334,V=216,k=Math.min(w/U,h/V),oc=document.createElement('canvas');oc.width=Math.ceil(w);oc.height=Math.ceil(h);
+  const c=oc.getContext('2d');c.translate((w-U*k)/2,(h-V*k)/2);c.scale(k,k);c.lineCap=c.lineJoin='round';
+  c.beginPath();c.moveTo(66,30);c.lineTo(326,30);c.lineTo(296,136);c.lineTo(92,136);c.closePath();c.fill();
+  c.lineWidth=16;c.beginPath();c.moveTo(12,14);c.lineTo(50,14);c.lineTo(72,42);c.stroke();
+  c.lineWidth=13;c.beginPath();c.moveTo(98,136);c.lineTo(110,165);c.lineTo(300,165);c.stroke();
+  for(const x of[132,274]){c.beginPath();c.arc(x,194,20,0,7);c.fill()}
+  c.globalCompositeOperation='destination-out';c.lineWidth=5.2;c.lineCap='butt';
+  c.beginPath();c.moveTo(60,66);c.lineTo(330,66);c.moveTo(60,101);c.lineTo(330,101);c.stroke();
+  const d=c.getImageData(0,0,oc.width,oc.height).data;let cells=[],p=7;
+  for(;p>2;p-=.03){cells=[];const nx=Math.floor(w/p),x0=(w-nx*p)/2+p/2;
+    for(let y=p/2;y<h;y+=p)for(let i=0;i<nx;i++){const x=x0+i*p;if(d[((y|0)*oc.width+(x|0))*4+3]>127)cells.push([x,y])}
+    if(cells.length>=N)break}
+  while(cells.length>N)cells.splice(Math.floor(rnd()*cells.length),1);
+  cells.p=p;return cells}
+
+function stepPath(ms,X,Y,cw){                         // one flat step per month
+  const p=[];ms.forEach((v,m)=>p.push([X(m),Y(v)],[X(m)+cw,Y(v)]));
+  const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.abs(p[i][0]-p[i-1][0])+Math.abs(p[i][1]-p[i-1][1]));
+  return t=>{const d=t*L[L.length-1];let i=1;while(i<p.length-1&&L[i]<d)i++;const f=(d-L[i-1])/((L[i]-L[i-1])||1),a=p[i-1],b=p[i];
+    return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[1]===b[1]]}}
+
+function chart(Wc,Hc){
+  const small=Wc<400,L=42,R=3,T=46,B=28,pw=Wc-L-R,ph=Hc-T-B,cw=pw/12,YM=340;
+  const X=m=>L+m*cw,Y=v=>T+ph*(1-v/YM),f=n=>n.toFixed(1);
+  const sl=S[SLIP].monthly_spend,mx=(k,a,b)=>Math.max(...S[k].monthly_spend.slice(a,b));
+  let h=`<canvas class="gh"></canvas><svg width="${Wc}" height="${Hc}" viewBox="0 0 ${Wc} ${Hc}" role="img" aria-label="Average monthly spend per household for the six segments, January to December. Slipping High-Spenders fall from $${Math.round(sl[0])} in January to $${Math.round(sl[8])} in September. The holdout period starts in October.">`+
+   `<defs><pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="6" stroke="#1c1b18" opacity=".17"/></pattern></defs>`+
+   `<rect x="${f(X(9))}" y="${T}" width="${f(3*cw)}" height="${f(ph)}" fill="url(#hx)"/>`+
+   `<text class="tk" x="0" y="10">AVG $ PER HOUSEHOLD, PER MONTH</text>`;
+  for(const v of[0,100,200,300])h+=`<line class="${v?'gr':'ax'}" x1="${L}" x2="${Wc-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="tk" x="${L-9}" y="${f(Y(v)+3.5)}" text-anchor="end">$${v}</text><text class="tk" x="${L}" y="${f(Y(v)+3.5)}" text-anchor="middle">+</text>`;
+  h+=`<line class="ax" x1="${L}" x2="${L}" y1="${T-6}" y2="${f(Y(0))}"/>`;
+  M.months.forEach((mo,m)=>{h+=`<text class="tk" x="${f(X(m)+cw/2)}" y="${f(Y(0)+18)}" text-anchor="middle">${mo.toUpperCase()}</text>`+(m?`<text class="tk" x="${f(X(m))}" y="${f(Y(0)+3.5)}" text-anchor="middle">+</text>`:'')});
+  h+=`<line class="ho" x1="${f(X(9))}" x2="${f(X(9))}" y1="${T-14}" y2="${f(Y(0))}"/><path d="M${f(X(9)-4)} ${T-21}h8l-4 6z" fill="#1c1b18"/>`+
+   `<text class="tk" x="${f(X(9))}" y="${T-26}" text-anchor="middle" font-weight="600">HOLDOUT STARTS</text>`+
+   `<text class="ll" x="${L+7}" y="${f(Y(320))}">${S[0].name.toUpperCase()} &amp; ${S[1].name.toUpperCase()}</text>`+
+   `<text class="ll" x="${L+7}" y="${f(Y(mx(3,0,5))-6)}">${S[3].name.toUpperCase()}</text>`+
+   `<text class="ll" x="${L+7}" y="${f(Y(mx(4,0,5))-6)}">${S[4].name.toUpperCase()}</text>`+
+   `<text class="ll" x="${L+7}" y="${f(Y(mx(5,0,5))-5)}">${S[5].name.toUpperCase()}</text>`+
+   `<text class="rl" x="${f(X(6)+(small?5:9))}" y="${f(Y(188))}">${S[SLIP].name.toUpperCase()}</text>`+
+   `<text class="rl" x="${L+4}" y="${f(Y(sl[0])-11)}">$${Math.round(sl[0])}</text>`;
+  const cx=X(8)+cw/2,cy=Y(sl[8])+19,rx=small?19:22,ry=12,q=(a,b)=>f(cx+a*rx)+' '+f(cy+b*ry);
+  h+=`<text class="rl" x="${f(cx)}" y="${f(cy+4.5)}" text-anchor="middle">$${Math.round(sl[8])}</text>`+
+   `<path class="pen" pathLength="1" d="M${q(-.7,-.85)}C${q(.2,-1.4)} ${q(1.18,-.9)} ${q(1.03,.05)}C${q(.9,1.12)} ${q(-.5,1.28)} ${q(-1.02,.45)}C${q(-1.36,-.3)} ${q(-.6,-1.3)} ${q(.42,-1.06)}"/></svg>`;
+  figs[2].innerHTML=h;
+  return{X,Y,cw}}
+
+function layout(){
+  W=figs[1].clientWidth;if(!W)return;
+  const small=W<400;
+  /* sizes that depend only on the column width */
+  const p1=6,cols=Math.floor(W/p1),px=W/cols;
+  S.forEach((s,k)=>{$('#b1_'+k).style.height=Math.ceil(s.households/cols)*p1+'px'});
+  const s3=W/39,r3=Math.max(4,Math.round(4.1*N/(100*s3))),p3=100*s3*r3/N;
+  S.forEach((s,k)=>{$('#b3_'+k).style.height=(r3*p3).toFixed(1)+'px';const c=$('#c3_'+k);c.style.fontSize='16px';c.style.fontSize=(16*s3/(c.scrollWidth/70)).toFixed(2)+'px';c.style.width=(s.sales_share*100*s3).toFixed(1)+'px'});
+  const ch=chart(W,small?350:366);
+
+  const pr=paper.getBoundingClientRect();PW=pr.width;PH=pr.height;
+  const rel=el=>{const r=el.getBoundingClientRect();return{x:r.left-pr.left,y:r.top-pr.top,w:r.width,h:r.height}};
+  const put=(b,i,x,y,r,c,a,j=1)=>{const q=P[b];q.x[i]=x+JX[i]*j;q.y[i]=y+JY[i]*j;q.r[i]=r*JR[i];q.c[i]=c;q.a[i]=(a||1)*JA[i]};
+  const byX=(a,b)=>a[0]-b[0]||a[1]-b[1];
+
+  /* beat 0: cart */
+  {const b=rel(figs[0]);seed=7;const cells=cart(b.w,b.h);let o=0;
+   S.forEach((s,k)=>{const part=cells.slice(o,o+mem[k].length).sort(byX);o+=mem[k].length;
+     mem[k].forEach((i,j)=>put(0,i,b.x+part[j][0],b.y+part[j][1],cells.p*.33,0,1,.45))})}
+  /* beat 1: one block of dots under each item line */
+  S.forEach((s,k)=>{const b=rel($('#b1_'+k)),cells=[];
+    for(let j=0;j<mem[k].length;j++)cells.push([b.x+(j%cols+.5)*px,b.y+(Math.floor(j/cols)+.5)*p1]);
+    cells.sort(byX);mem[k].forEach((i,j)=>put(1,i,cells[j][0],cells[j][1],1.95,k))});
+  /* beat 2: every line is made of its own households */
+  {const b=rel(figs[2].querySelector('svg'));
+   S.forEach((s,k)=>{const at=stepPath(s.monthly_spend,m=>b.x+ch.X(m),v=>b.y+ch.Y(v),ch.cw),n=mem[k].length;
+     mem[k].forEach((i,j)=>{const q=at((j+.5)/n);
+       if(k===SLIP){const o=(j%2?1:-1)*2.4;put(2,i,q[0]+(q[2]?0:o),q[1]+(q[2]?o:0),1.9,SLIP)}
+       else put(2,i,q[0]+JX[i]*.6,q[1]+JY[i]*.9,.95,QUIET,.95)})})}
+  /* beat 3: strips whose length is the share of households */
+  S.forEach((s,k)=>{const b=rel($('#b3_'+k));
+    mem[k].forEach((i,j)=>put(3,i,b.x+(Math.floor(j/r3)+.5)*p3,b.y+(j%r3+.5)*p3,p3*.31,k,1,.4))});
+
+  P.forEach((q,b)=>{let lo=1e9,hi=-1e9;for(let i=0;i<N;i++){lo=Math.min(lo,q.y[i]);hi=Math.max(hi,q.y[i])}
+    for(let i=0;i<N;i++)q.d[i]=(q.y[i]-lo)/(hi-lo||1)*.94+((i*7)%13)/13*.06;
+    /* thermal ghost: where the dots sit when this beat is not live */
+    const fb=rel(figs[b]),g=figs[b].querySelector('.gh'),pad=10;
+    g.style.cssText=`left:${-pad}px;top:${-pad}px;width:${fb.w+2*pad}px;height:${fb.h+2*pad}px`;
+    g.width=(fb.w+2*pad)*dprOf();g.height=(fb.h+2*pad)*dprOf();const gc=g.getContext('2d');gc.scale(dprOf(),dprOf());
+    for(const i of ORD){gc.globalAlpha=q.a[i]*.2;dot(gc,q.c[i],q.x[i]-fb.x+pad,q.y[i]-fb.y+pad,q.r[i])}
+    FC[b]=fb.y+fb.h/2});
+
+  dpr=dprOf();MARG=Math.round(innerHeight*.4);winH=innerHeight+2*MARG;
+  cv.width=Math.round(PW*dpr);cv.height=Math.round(winH*dpr);cv.style.height=winH+'px';
+  if(inIntro)intro(true);else snap();tick(true)}
+const dprOf=()=>Math.min(window.devicePixelRatio||1,2);
+
+/* ---------- animation ---------- */
+const cx=new Float32Array(N),cy=new Float32Array(N),cr=new Float32Array(N),ca=new Float32Array(N),cc=new Uint8Array(N);
+const fx=new Float32Array(N),fy=new Float32Array(N),fr=new Float32Array(N),fa=new Float32Array(N),fc=new Uint8Array(N),fl=new Float32Array(N);
+let beat=0,t0=0,DUR=700,STG=480,raf=0,started=false,inIntro=false;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+
+function snap(){const q=P[beat];fx.set(q.x);fy.set(q.y);fr.set(q.r);fa.set(q.a);fc.set(q.c);fl.fill(0);t0=-1e6;kick()}
+function go(b){
+  if(b===beat)return;const q=P[b];beat=b;inIntro=false;
+  if(RM.matches){fx.set(q.x);fy.set(q.y);fr.set(q.r);fa.fill(0);fc.set(q.c);fl.fill(0);DUR=200;STG=0}
+  else{fx.set(cx);fy.set(cy);fr.set(cr);fa.set(ca);fc.set(cc);DUR=700;STG=480;
+    for(let i=0;i<N;i++)fl[i]=Math.min(1,Math.hypot(q.x[i]-fx[i],q.y[i]-fy[i])/220)}
+  t0=performance.now();till.classList.add('busy');kick()}
+function intro(keep){inIntro=true;                                    // the logo is struck onto the paper, row by row
+  const q=P[0];fx.set(q.x);fy.set(q.y);fa.fill(0);fc.set(q.c);fl.fill(0);for(let i=0;i<N;i++)fr[i]=q.r[i]*2.2;
+  DUR=240;STG=850;if(!keep)t0=performance.now()+350;till.classList.add('busy');kick()}
+const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+
+function frame(now){
+  raf=0;const q=P[beat],T=now-t0;let busy=false;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,PW,winH);
+  for(let k=0;k<N;k++){const i=ORD[k];
+    let p=(T-q.d[i]*STG)/DUR;if(p<1)busy=true;p=p<0?0:p>1?1:p;
+    const e=ease(p),x=fx[i]+(q.x[i]-fx[i])*e,y=fy[i]+(q.y[i]-fy[i])*e;
+    let r=fr[i]+(q.r[i]-fr[i])*e,a=fa[i]+(q.a[i]-fa[i])*e;
+    if(p<1){if(p>.8)r*=1+.5*Math.sin(Math.PI*(p-.8)/.2);a*=1-.55*fl[i]*Math.sin(Math.PI*p)}
+    cx[i]=x;cy[i]=y;cr[i]=r;ca[i]=a;cc[i]=e<.5?fc[i]:q.c[i];
+    const yy=y-winTop;if(yy<-6||yy>winH+6||a<.01)continue;
+    if(fc[i]!==q.c[i]&&e<1){ctx.globalAlpha=a*(1-e);dot(ctx,fc[i],x,yy,r);ctx.globalAlpha=a*e;dot(ctx,q.c[i],x,yy,r)}
+    else{ctx.globalAlpha=a;dot(ctx,q.c[i],x,yy,r)}}
+  if(busy)raf=requestAnimationFrame(frame);else{inIntro=false;till.classList.remove('busy')}}
+
+/* ---------- scroll ---------- */
+let sq=0;
+function tick(force){
+  const top=paper.getBoundingClientRect().top,tillH=till.offsetHeight;
+  const want=Math.min(Math.max(0,PH-winH),Math.max(0,Math.round(-top-MARG)));
+  if(force||Math.abs(want-winTop)>MARG*.55){winTop=want;cv.style.transform='translateY('+winTop+'px)';kick()}
+  const mid=(innerHeight-tillH)/2-top;let nb=0,best=1e9;
+  FC.forEach((c,b)=>{const d=Math.abs(c-mid);if(d<best){best=d;nb=b}});
+  if(nb!==beat&&started)go(nb);
+  figs[beat].classList.add('seen');feed();
+  $('#st').textContent=scrollY<8&&beat===0?'Scroll to print':BEATS[beat];$('#pg').textContent=(beat+1)+'/4'}
+addEventListener('scroll',()=>{if(!sq)sq=requestAnimationFrame(()=>{sq=0;tick()})},{passive:true});
+let rt=0,lastW=0,lastH=0;
+addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(innerWidth!==lastW||Math.abs(innerHeight-lastH)>120){lastW=innerWidth;lastH=innerHeight;layout()}},150)});
+
+/* ---------- blocks print in as they clear the till ---------- */
+const pend=[...document.querySelectorAll('.pr')];
+function feed(first){const lim=innerHeight-till.offsetHeight-22;
+  while(pend.length){const el=pend[0],t=el.getBoundingClientRect().top;if(t>lim)break;
+    if(first)el.style.animationDelay=Math.round(Math.max(0,t)/innerHeight*520)+'ms';el.classList.add('on');pend.shift()}}
+
+/* ---------- start ---------- */
+lastW=innerWidth;lastH=innerHeight;
+feed(true);layout();
+{const mid=(innerHeight-till.offsetHeight)/2-paper.getBoundingClientRect().top;let best=1e9;FC.forEach((c,b)=>{const d=Math.abs(c-mid);if(d<best){best=d;beat=b}})}
+snap();started=true;
+if(beat===0&&!RM.matches&&scrollY<8)intro();
+tick(true);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(figs[1].clientWidth)layout()});
+})();
+</script>
+</body>
+</html>

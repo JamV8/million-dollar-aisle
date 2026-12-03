@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Store Floor Plan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#0b2b55;--ink:#e8f2ff;--mu:#a3c2e8;--line:214,234,255;--acc:#ff7a59;
+  --fd:"Barlow Condensed","Roboto Condensed","Arial Narrow","Liberation Sans Narrow","DejaVu Sans Condensed","Helvetica Neue",Arial,sans-serif;
+  --fb:"Barlow","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+  --fh:"Architects Daughter","Bradley Hand","Segoe Print","IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font:400 18px/1.55 var(--fb);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:var(--acc);color:var(--paper)}
+
+/* ---------- the sheet ---------- */
+#bg{position:fixed;inset:0;z-index:0;background:
+  radial-gradient(120% 90% at 50% 42%,transparent 52%,rgba(2,12,32,.6) 100%),
+  linear-gradient(rgba(170,215,255,.11) 1px,transparent 1px) 0 0/50px 50px,
+  linear-gradient(90deg,rgba(170,215,255,.11) 1px,transparent 1px) 0 0/50px 50px,
+  linear-gradient(rgba(170,215,255,.045) 1px,transparent 1px) 0 0/10px 10px,
+  linear-gradient(90deg,rgba(170,215,255,.045) 1px,transparent 1px) 0 0/10px 10px,
+  var(--paper)}
+#cv,#sv{position:fixed;left:0;top:0;z-index:1;pointer-events:none}
+#sv{z-index:2;overflow:visible}
+#fr{position:fixed;inset:10px;border:1px solid rgba(var(--line),.28);pointer-events:none;z-index:8}
+#fr::after{content:"";position:absolute;inset:5px;border:1.5px solid rgba(var(--line),.72)}
+
+/* title block */
+#tb{position:fixed;right:16px;bottom:16px;z-index:7;display:flex;background:var(--paper);border:1.5px solid rgba(var(--line),.72);border-width:1.5px 0 0 1.5px}
+#tb div{padding:8px 16px 9px;border-left:1px solid rgba(var(--line),.4);white-space:nowrap}
+#tb div:first-child{border-left:0}
+#tb i{display:block;font:400 9px/1 var(--fm);letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
+#tb b{display:block;font:500 15px/1 var(--fd);letter-spacing:.1em;text-transform:uppercase}
+#tb .sh b{font:500 14px/1 var(--fm);letter-spacing:.04em}
+#tb .sh b span{color:var(--acc)}
+
+/* ---------- copy ---------- */
+main{position:relative;z-index:4}
+.beat{min-height:100vh;display:flex;align-items:center;padding:60px 0 110px max(54px,5vw)}
+.card{position:relative;width:min(440px,37vw);padding:26px 28px 26px}
+.card::before,.card::after{content:"";position:absolute;width:16px;height:16px;border:1px solid rgba(var(--line),.8)}
+.card::before{left:0;top:0;border-width:1px 0 0 1px}
+.card::after{right:0;bottom:0;border-width:0 1px 1px 0}
+.k{display:flex;align-items:center;gap:10px;font:400 11px/1 var(--fm);letter-spacing:.16em;text-transform:uppercase;color:var(--mu);margin-bottom:16px}
+.k span{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid var(--ink);border-radius:50%;color:var(--ink);letter-spacing:0;font-weight:500}
+h1,h2{font-family:var(--fd);font-stretch:condensed;font-weight:600;text-transform:uppercase;margin:0}
+h1{font-size:clamp(46px,5.5vw,84px);line-height:.94;letter-spacing:.035em}
+h2{font-size:clamp(30px,2.9vw,40px);line-height:1;letter-spacing:.07em;margin-bottom:14px}
+.ttl{display:inline-block;max-width:100%}
+.dimh{position:relative;height:15px;margin:16px 0 22px;border:solid rgba(var(--line),.8);border-width:0 1px;
+  background:linear-gradient(rgba(var(--line),.8),rgba(var(--line),.8)) 0 50%/100% 1px no-repeat}
+.dimh::before,.dimh::after{content:"";position:absolute;top:50%;width:12px;height:1.5px;background:var(--ink);transform:rotate(-45deg)}
+.dimh::before{left:-6.5px}.dimh::after{right:-6.5px}
+.dimh span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--paper);padding:0 12px;font:500 12px/1 var(--fm);letter-spacing:.1em}
+p{margin:0}
+.card p{max-width:34em}
+.stand{font-size:clamp(17px,1.5vw,20px);line-height:1.5}
+.n{font:500 .92em var(--fm);color:#fff;white-space:nowrap}
+.n.a{color:var(--acc)}
+.hand{font:400 17px/1.2 var(--fh);color:var(--ink);margin-top:22px;display:flex;align-items:center;gap:10px}
+.hand svg{flex:none}
+.by{margin-top:20px;font:400 11px/1 var(--fm);letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
+.cue{margin-top:30px;font:400 11px/1 var(--fm);letter-spacing:.16em;text-transform:uppercase;color:var(--mu);display:flex;align-items:center;gap:10px}
+.cue::after{content:"";width:1px;height:26px;background:linear-gradient(var(--ink),transparent)}
+.next{margin-top:20px;padding-top:14px;border-top:1px dashed rgba(var(--line),.5);font:500 17px/1.2 var(--fd);letter-spacing:.12em;text-transform:uppercase}
+.next::after{content:" \2192";color:var(--acc)}
+
+/* ---------- drawing (SVG) ---------- */
+#sv text{font:500 11.5px var(--fd);letter-spacing:.11em;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3.5px;stroke-linejoin:round}
+#sv .mo{font:400 10px var(--fm);letter-spacing:.05em}
+#sv .hd{font:400 14.5px var(--fh);letter-spacing:.02em}
+#sv .mu{fill:var(--mu)} #sv .ac{fill:var(--acc)}
+#sv .tg{font:600 9px var(--fm);letter-spacing:0;fill:var(--paper);stroke:none}
+#sv.mob text{font-size:10.5px}
+#sv.mob .mo{font-size:8.5px}
+#sv.mob .hd{font-size:13px}
+#sv.mob .tg{font-size:8px}
+.d{fill:none;stroke:rgba(var(--line),.85);stroke-width:1;stroke-dasharray:1;stroke-dashoffset:1}
+.w{stroke:var(--ink);stroke-width:1.5}
+.th{stroke:rgba(var(--line),.6);stroke-width:.75}
+.sf{fill:rgba(var(--line),.07)}
+.dm{stroke-width:.75}
+.tk{fill:none;stroke:var(--ink);stroke-width:1.25}
+.gr{stroke:rgba(var(--line),.2);stroke-width:.75}
+.ax{stroke:var(--ink);stroke-width:1.25}
+.ql{stroke:rgba(var(--line),.62);stroke-width:1}
+.slip{stroke:var(--acc);stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round}
+.cut{fill:none;stroke:var(--ink);stroke-width:1.25;stroke-dasharray:14 4 2 4}
+.pj{stroke:rgba(var(--line),.5);stroke-width:.75}
+.ru{stroke:rgba(var(--line),.3);stroke-width:.75}
+.pt{fill:var(--paper);stroke:var(--acc);stroke-width:1.5}
+.fi{fill:var(--ink)}
+.ly{opacity:0;transition:opacity .3s linear}
+.ly.on{opacity:1;transition:opacity .45s linear .15s}
+.ly .d{transition:stroke-dashoffset 0s linear .35s}
+.ly.on .d{stroke-dashoffset:0;transition:stroke-dashoffset 1.1s cubic-bezier(.65,0,.35,1) calc(var(--dl,0s) + .2s)}
+.ly .t{opacity:0;transition:opacity 0s linear .35s}
+.ly.on .t{opacity:1;transition:opacity .45s linear calc(var(--dl,0s) + .4s)}
+
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--paper);border:1px solid rgba(var(--line),.72);padding:10px 12px 8px;min-width:230px;font:500 12.5px/1 var(--fd);letter-spacing:.09em;text-transform:uppercase}
+#tip[hidden]{display:none}
+#tip h6{margin:0 0 8px;padding-bottom:7px;border-bottom:1px solid rgba(var(--line),.4);font:400 9.5px/1 var(--fm);letter-spacing:.12em;color:var(--mu)}
+#tip div{display:flex;align-items:center;gap:8px;padding:3px 0}
+#tip i{flex:none;width:13px;height:13px;border-radius:50%;display:grid;place-items:center;font:600 8.5px/1 var(--fm);color:var(--paper);letter-spacing:0}
+#tip span{flex:1}
+#tip b{font:500 11.5px/1 var(--fm);letter-spacing:.02em}
+#tip .a{color:var(--acc)}
+
+/* ---------- phone ---------- */
+@media (max-width:759px){
+  body{font-size:15.5px;line-height:1.5}
+  #fr{inset:4px}#fr::after{inset:3px}
+  #tb{left:0;right:0;top:0;bottom:auto;padding:8px 8px 0;border:0;box-shadow:inset 0 -1px rgba(var(--line),.5)}
+  #tb div{padding:8px 9px 8px;display:flex;align-items:baseline;gap:7px;border-left:1px solid rgba(var(--line),.4)}
+  #tb .x{display:none}
+  #tb .sh{border-left:0}
+  #tb .ti{flex:1;min-width:0;overflow:hidden}
+  #tb i{font-size:7.5px;margin:0;display:none}
+  #tb b{font-size:12.5px}#tb .sh b{font-size:11.5px}
+  .beat{display:block;min-height:0;padding:0 14px}
+  .card{width:100%;padding:16px 18px 17px;background:rgba(8,33,68,.96);border:1px solid rgba(var(--line),.3)}
+  .card::before{left:-1px;top:-1px}.card::after{right:-1px;bottom:-1px}
+  .k{margin-bottom:10px;font-size:10px}.k span{width:22px;height:22px}
+  h1{font-size:clamp(34px,11.4vw,48px)}
+  h2{font-size:27px;margin-bottom:8px}
+  .dimh{margin:10px 0 12px}.dimh span{background:#082144;font-size:11px}
+  .stand{font-size:15.5px}
+  .hand{margin-top:10px;font-size:15px}
+  .by{margin-top:12px;font-size:9.5px}
+  .cue{display:none}
+  .next{margin-top:12px;padding-top:10px;font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ly,.ly.on,.ly .t,.ly.on .t{transition:opacity .15s linear!important}
+  .ly .d,.ly.on .d{transition:none!important;stroke-dashoffset:0!important}
+}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="cv" aria-hidden="true"></canvas>
+<svg id="sv" role="img" aria-label="Plan drawing of a supermarket in which each of 2,446 dots is one household; the drawing changes with each section of the story."></svg>
+<div id="fr"></div>
+<div id="tip" hidden></div>
+<aside id="tb" aria-hidden="true">
+  <div class="x"><i>Project</i><b>The Million-Dollar Aisle</b></div>
+  <div class="x"><i>Drawn</i><b>Math 167R · Project 3</b></div>
+  <div class="sh"><i>Sheet</i><b><span id="tbn">A-01</span> / 04</b></div>
+  <div class="ti"><i>Title</i><b id="tbt">Floor plan</b></div>
+  <div><i>Scale</i><b>1 dot = 1 household</b></div>
+</aside>
+
+<main>
+  <section class="beat">
+    <header class="card">
+      <div class="k"><span>01</span>Floor plan</div>
+      <div class="ttl">
+        <h1>The Million-<wbr>Dollar Aisle</h1>
+        <div class="dimh"><span>$1,000,000</span></div>
+      </div>
+      <p class="stand">A grocery chain has <b class="n">$1,000,000</b> to spend on marketing. We followed <b class="n">2,446</b> real households for a year to decide who should get it.</p>
+      <p class="hand"><svg width="44" height="12" aria-hidden="true"><circle cx="5" cy="6" r="3.2" fill="#a8dcff"/><path d="M13 6.5H43" stroke="#e8f2ff" stroke-width="1"/></svg>Each dot is one household.</p>
+      <p class="by">Math 167R · Project 3</p>
+      <p class="cue">Scroll</p>
+    </header>
+  </section>
+  <section class="beat">
+    <article class="card">
+      <div class="k"><span>02</span>Plan · by segment</div>
+      <h2>Six kinds of shopper</h2>
+      <p>Sorted by how they actually shop, the households fall into six groups. Two of them, <b class="n">43%</b> of the households, bring in <b class="n">72%</b> of sales.</p>
+    </article>
+  </section>
+  <section class="beat">
+    <article class="card">
+      <div class="k"><span>03</span>Section · monthly spend</div>
+      <h2>The quiet leak</h2>
+      <p>Only <b class="n">141</b> of <b class="n">2,446</b> households never came back. The bigger loss is quieter: households that stay but spend less. Slipping High-Spenders went from <b class="n a">$238</b> a month in January to <b class="n a">$78</b> in September.</p>
+    </article>
+  </section>
+  <section class="beat">
+    <article class="card">
+      <div class="k"><span>04</span>Schedule · shares</div>
+      <h2>Where the sales are</h2>
+      <p>Households are not sales. Everyday Regulars and Stock-Up Households are <b class="n">43%</b> of the dots and <b class="n">72%</b> of the dollars. Nearly Gone is <b class="n">9%</b> of the dots and half a percent of the dollars.</p>
+      <p class="next">Next: how to split the $1,000,000.</p>
+    </article>
+  </section>
+</main>
+
+<script src="proto-data.js"></script>
+<script>
+(()=>{
+const D=window.MDA,S=D.segments,hh=D.hh,N=hh.seg.length,MO=D.months,NS=S.length;
+const COL=['#ffffff','#ffd84d','#ff7a59','#4fd89a','#ff8fd6','#6f8fbf'],HERO='#a8dcff',MK='ABCDEF',SLIP=2;
+const TITLES=['Floor plan','Six kinds of shopper','The quiet leak','Where the sales are'];
+const RGB=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const mq=matchMedia('(prefers-reduced-motion: reduce)');
+const fmt=n=>n.toLocaleString('en-US'),pc=(v,d=0)=>(v*100).toFixed(d)+'%',UP=s=>s.toUpperCase();
+const q=v=>Math.round(v*10)/10;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),sv=document.getElementById('sv');
+const cards=[...document.querySelectorAll('.card')],secs=[...document.querySelectorAll('.beat')],tip=document.getElementById('tip'),main=document.querySelector('main');
+
+/* one fixed, shuffled order of households; dots of a segment keep their relative order */
+const R0=rng(167),order=[...Array(N).keys()];
+for(let i=N-1;i>0;i--){const j=R0()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
+const segIdx=S.map(()=>[]);order.forEach(i=>segIdx[hh.seg[i]].push(i));
+const maxN=Math.max(...segIdx.map(a=>a.length));
+const X=new Float32Array(N),Y=new Float32Array(N),FX=new Float32Array(N),FY=new Float32Array(N);
+const DL=new Float32Array(N),HV=new Uint8Array(N);
+for(let i=0;i<N;i++){DL[i]=Math.min(1,hh.seg[i]*.06+R0()*.7);HV[i]=R0()<.5?1:0}
+
+let W,H,mob,F,FB,CHT,CH,REST,RB,dpr,TG,ST,IN,beat=-1,cs,fs,ts,TX,TY,t0=0,run=false,DUR=1700;
+
+/* ---------- svg helpers ---------- */
+const P=(d,c='',dl=0)=>`<path class="d ${c}" pathLength="1" style="--dl:${q(dl)}s" d="${d}"/>`;
+const L=(x1,y1,x2,y2,c,dl)=>P(`M${q(x1)} ${q(y1)}L${q(x2)} ${q(y2)}`,c,dl);
+const B=(x,y,w,h,c,dl)=>P(`M${q(x)} ${q(y)}h${q(w)}v${q(h)}h${q(-w)}z`,c,dl);
+const T=(x,y,s,c='',a='start',dl=0,ex='')=>`<text class="t ${c}" x="${q(x)}" y="${q(y)}" text-anchor="${a}" style="--dl:${q(dl)}s" ${ex}>${s}</text>`;
+const TK=(x,y)=>`M${q(x-3.5)} ${q(y+3.5)}l7 -7`;
+const HD=(x1,x2,y,dl=0,c='')=>P(`M${q(x1)} ${q(y)}H${q(x2)}M${q(x1)} ${q(y-4)}v8M${q(x2)} ${q(y-4)}v8`,'dm '+c,dl)+`<path class="t tk" style="--dl:${q(dl+.5)}s" d="${TK(x1,y)}${TK(x2,y)}"/>`;
+const VD=(x,y1,y2,dl=0)=>P(`M${q(x)} ${q(y1)}V${q(y2)}M${q(x-4)} ${q(y1)}h8M${q(x-4)} ${q(y2)}h8`,'dm',dl)+`<path class="t tk" style="--dl:${q(dl+.5)}s" d="${TK(x,y1)}${TK(x,y2)}"/>`;
+const TAG=(x,y,k,dl=0)=>{const r=mob?5.5:6.5;return`<g class="t" style="--dl:${q(dl)}s"><circle cx="${q(x)}" cy="${q(y)}" r="${r}" fill="${COL[k]}"/><text class="tg" x="${q(x)}" y="${q(y+(mob?2.8:3.2))}" text-anchor="middle">${MK[k]}</text></g>`};
+
+function build(){
+  W=innerWidth;H=innerHeight;mob=W<760;
+  F={x:Math.round(W*.46),y:50,w:Math.round(W*.54)-46,h:H-50-98};FB=[F,F];
+  CHT=cards.map(c=>c.offsetHeight);
+  if(mob){ /* phone: drawing on top, note directly beneath it; each sheet is as tall as its note allows */
+    const fh=i=>Math.round(Math.max(240,Math.min(H*.68,H-50-CHT[i]-34))),hs=[Math.min(fh(0),fh(1)),0,fh(2),fh(3)];hs[1]=hs[0];
+    F={x:14,y:50,w:W-28,h:hs[0]};FB=[{...F,h:hs[2]},{...F,h:hs[3]}];
+    REST=hs.map(h=>50+h+14); /* where each note comes to rest: just under its drawing */
+    secs.forEach((s,i)=>s.style.paddingTop=(i?hs[i]+38:REST[0])+'px');
+    main.style.paddingBottom=Math.max(20,H-REST[3]-CHT[3])+'px';
+  }else{REST=null;secs.forEach(s=>s.style.paddingTop='');main.style.paddingBottom=''}
+  RB=mob?1.25:Math.max(1.75,Math.min(2.6,F.w/350));
+  dpr=Math.min(window.devicePixelRatio||1,2.5);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  sv.setAttribute('width',W);sv.setAttribute('height',H);sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.setAttribute('class',mob?'mob':'');
+  const R=rng(7),g=['','','','',''];
+  TG=[0,1,2,3].map(()=>[new Float32Array(N),new Float32Array(N)]);
+  const share=k=>S[k].household_share,sale=k=>S[k].sales_share;
+
+  /* ===== shell (sheets 01 + 02): walls, entrance, overall dimension ===== */
+  const lg=mob?0:26,wx=F.x+lg,wy=F.y+24,ww=F.w-lg,wh=F.h-24-(mob?26:32),wt=mob?4:6;
+  const I={x:wx+wt,y:wy+wt,w:ww-2*wt,h:wh-2*wt};
+  const ex1=Math.round(wx+ww*.66),ex2=Math.round(wx+ww*.82),yb=wy+wh,dr=(ex2-ex1)/2;
+  const wall=`M${ex1} ${yb}H${wx}V${wy}H${wx+ww}V${yb}H${ex2}V${yb-wt}H${wx+ww-wt}V${wy+wt}H${wx+wt}V${yb-wt}H${ex1}Z`;
+  g[0]+=`<path class="t" fill="url(#hx)" d="${wall}"/>`+P(wall,'w',0);
+  g[0]+=P(`M${ex1} ${yb-wt}v${-dr}A${dr} ${dr} 0 0 1 ${ex1+dr} ${yb-wt}M${ex2} ${yb-wt}v${-dr}A${dr} ${dr} 0 0 0 ${ex2-dr} ${yb-wt}`,'th',.7);
+  g[0]+=HD(wx,wx+ww,F.y+13,.3)+T(wx+ww/2,F.y+8.5,`${fmt(D.totals.households)} HOUSEHOLDS`,'mo','middle',.6);
+  if(!mob){const vt=s=>T(F.x+6,wy+wh/2,s,'mo','middle',.7,`transform="rotate(-90 ${F.x+6} ${q(wy+wh/2)})"`);
+    g[0]+=VD(F.x+10,wy,yb,.4);g[1]+=vt(`${MO.length} MONTHS · ${UP(MO[0])}–${UP(MO[MO.length-1])}`);g[2]+=vt(`${NS} SEGMENTS`)}
+  const ny=yb+(mob?14:18),nx=wx+10;
+  g[0]+=`<g class="t" style="--dl:.8s"><circle cx="${nx}" cy="${ny}" r="8" fill="none" stroke="#e8f2ff" stroke-width="1"/><path class="fi" d="M${nx} ${ny-8}l4.5 12l-4.5 -3z"/><path d="M${nx} ${ny-8}l-4.5 12l4.5 -3z" fill="none" stroke="#e8f2ff" stroke-width=".8"/></g>`+T(nx+14,ny+3.5,'N','mo','start',.8)+T(nx+32,ny+3.5,'1 DOT = 1 HOUSEHOLD','mo mu','start',.9);
+  const ec=(ex1+ex2)/2;
+  g[0]+=`<path class="t fi" style="--dl:.9s" d="M${ec-4.5} ${yb+10}l4.5 -7l4.5 7z"/>`+T(ec,yb+(mob?21:24),'ENTRANCE','','middle',.9);
+
+  /* ===== 01 hero: store plan with a crowd ===== */
+  const obs=[],add=(x,y,w,h,c='sf',dl=0)=>{obs.push([x,y,w,h]);g[1]+=B(x,y,w,h,c,dl)};
+  const ps=mob?5:8,m=mob?3:4;
+  add(I.x+m,I.y+m,I.w-2*m,ps,'sf',.1);
+  const zy0=I.y+m+ps+(mob?13:20),zy1=I.y+I.h*.63,zg=mob?12:18,zm=(zy0+zy1)/2;
+  add(I.x+m,zy0,ps,zy1-zy0,'sf',.15);add(I.x+I.w-m-ps,zy0,ps,zy1-zy0,'sf',.15);
+  const ng=mob?7:10,gw=mob?6:9,gx0=I.x+m+ps+(mob?14:22),gx1=I.x+I.w-m-ps-(mob?14:22)-gw;
+  for(let k=0;k<ng;k++){const x=Math.round(gx0+(gx1-gx0)*k/(ng-1));
+    add(x,zy0,gw,zm-zg/2-zy0,'sf',.2+k*.05);add(x,zm+zg/2,gw,zy1-zm-zg/2,'sf',.25+k*.05);
+    g[1]+=L(x+gw/2,zy0,x+gw/2,zm-zg/2,'th',.5+k*.05)+L(x+gw/2,zm+zg/2,x+gw/2,zy1,'th',.55+k*.05)}
+  const cy0=I.y+I.h*.76,ch=mob?24:36,nl=mob?6:8,cp=mob?20:30,cw=mob?5:8,cx0=I.x+I.w*.07;
+  for(let k=0;k<nl;k++){add(cx0+k*cp,cy0,cw,ch,'sf',.6+k*.04);g[1]+=B(cx0+k*cp+cw,cy0+ch*.5,cw*.6,ch*.3,'th',.8+k*.04)}
+  const lx=cx0+nl*cp+(mob?4:10),lw=mob?64:96;
+  g[1]+=T(lx,cy0+ch/2+4,'CHECKOUT','','start',1)+L(cx0,cy0-(mob?7:10),cx0+nl*cp-cp+cw,cy0-(mob?7:10),'th',1);
+  const keep=[[lx-4,cy0+ch/2-10,lw,20]],cl=mob?2.2:3.2,pad=mob?3:4.5;
+  const ok=(x,y)=>{for(const o of obs)if(x>o[0]-cl&&x<o[0]+o[2]+cl&&y>o[1]-cl&&y<o[1]+o[3]+cl)return false;
+    for(const o of keep)if(x>o[0]&&x<o[0]+o[2]&&y>o[1]&&y<o[1]+o[3])return false;return true};
+  const pts=s=>{const a=[];let r=0;for(let y=I.y+pad;y<I.y+I.h-pad;y+=s*.9,r++)for(let x=I.x+pad+(r%2?s/2:0);x<I.x+I.w-pad;x+=s)if(ok(x,y))a.push(x,y);return a};
+  let lo=2,hi=18;for(let k=0;k<20;k++){const s=(lo+hi)/2;pts(s).length/2>=N*1.16?lo=s:hi=s}
+  {const a=pts(lo),c=a.length/2,ix=[...Array(c).keys()];
+   for(let i=c-1;i>0;i--){const j=R()*(i+1)|0;[ix[i],ix[j]]=[ix[j],ix[i]]}
+   for(let n=0;n<N;n++){const j=ix[n%c],i=order[n];TG[0][0][i]=a[2*j]+(R()-.5)*lo*.5;TG[0][1][i]=a[2*j+1]+(R()-.5)*lo*.5}}
+  IN=[new Float32Array(N),new Float32Array(N)];
+  for(let i=0;i<N;i++){IN[0][i]=ex1+4+R()*(ex2-ex1-8);IN[1][i]=yb+2+R()*(mob?20:28)}
+
+  /* ===== 02 six aisles, one per segment ===== */
+  const rh=I.h/NS,bh=rh-(mob?31:42),x0=I.x+(mob?8:14),Lmax=I.w-(mob?16:14+152);
+  let s2=9,R2=1;for(;s2>2;s2-=.05){R2=Math.max(1,Math.floor(bh/s2));if(Math.ceil(maxN/R2)*s2<=Lmax)break}
+  const r2=Math.min(3.2,s2*.34),tops=[];
+  S.forEach((sg,k)=>{const a=segIdx[k],cols=Math.ceil(a.length/R2),len=cols*s2,top=I.y+k*rh+(mob?7:10)+(bh-R2*s2)/2;tops.push(top);
+    a.forEach((i,n)=>{TG[1][0][i]=x0+((n/R2|0)+.5)*s2;TG[1][1][i]=top+(n%R2+.5)*s2});
+    const dy=Math.round(top+R2*s2+(mob?5:7))+.5,dl=.5+k*.1;
+    g[2]+=HD(x0,x0+len,dy,dl)+TAG(x0+6,dy+(mob?10:12.5),k,dl+.2);
+    if(mob)g[2]+=T(x0+17,dy+13.5,`${UP(sg.name)} <tspan class="mo mu" dx="3">${fmt(sg.households)} HOUSEHOLDS</tspan>`,'','start',dl+.2);
+    else g[2]+=T(x0+20,dy+16.5,UP(sg.name),'','start',dl+.2)+T(x0+len+10,dy+3.5,`${fmt(sg.households)} HOUSEHOLDS`,'mo','start',dl+.5);
+    if(k<NS-1)g[2]+=B(I.x+m,Math.round(I.y+(k+1)*rh-(mob?1.5:2.5)),I.w-2*m,mob?3:5,'sf th',.1+k*.08)});
+  if(!mob){const bx=I.x+I.w-24,y1=tops[0],y2=tops[1]+R2*s2,my=(y1+y2)/2;
+    g[2]+=VD(bx,y1,y2,1.2)+T(bx-8,my,`${pc(share(0)+share(1))} of households`,'hd','middle',1.5,`transform="rotate(-90 ${q(bx-8)} ${q(my)})"`)
+      +T(bx+17,my,`${pc(sale(0)+sale(1))} of sales`,'hd','middle',1.6,`transform="rotate(-90 ${q(bx+17)} ${q(my)})"`)}
+
+  /* ===== 03 section: monthly spend ===== */
+  let G=FB[0];
+  const px0=G.x+(mob?36:50),px1=G.x+G.w-(mob?20:172),py0=G.y+(mob?56:54),py1=G.y+G.h-(mob?92:58),nm=MO.length;
+  const ymax=Math.ceil(Math.max(...S.map(s=>Math.max(...s.monthly_spend)))/50)*50;
+  const sx=i=>px0+(px1-px0)*i/(nm-1),sy=v=>py1-(py1-py0)*v/ymax;
+  g[3]+=T(G.x,G.y+10,'AVERAGE SPEND PER HOUSEHOLD, PER MONTH','','start',.1);
+  for(let v=0;v<=ymax;v+=50){const y=Math.round(sy(v))+.5;g[3]+=(v?L(px0,y,px1,y,'gr',.1):'')+L(px0-4,y,px0,y,'ax',.1)+T(px0-8,y+3.5,'$'+v,'mo','end',.2)}
+  g[3]+=P(`M${px0} ${py0-8}V${Math.round(py1)+.5}H${px1}`,'ax',0);
+  MO.forEach((mo,i)=>{g[3]+=L(sx(i),py1,sx(i),py1+4,'ax',.2+i*.03)+T(sx(i),py1+15,UP(mo),'mo','middle',.2+i*.03)});
+  const xc=Math.round(sx(8.5))+.5,by=py0-24;
+  g[3]+=`<path class="t cut" style="--dl:.9s" d="M${xc} ${by+8}V${q(py1+(mob?22:26))}"/><g class="t" style="--dl:.9s"><circle cx="${xc}" cy="${by}" r="7" fill="#0b2b55" stroke="#e8f2ff" stroke-width="1.25"/><path class="fi" d="M${xc+9} ${by-6.5}L${xc+17} ${by}L${xc+9} ${by+6.5}z"/></g>`
+    +(mob?T(xc-12,by+4,'HOLDOUT STARTS','','end',1):T(xc+24,by+4,'HOLDOUT STARTS','','start',1));
+  const dy3=Math.round(py1+(mob?28:34))+.5;
+  g[3]+=HD(sx(0),xc,dy3,1.1)+HD(xc,sx(nm-1),dy3,1.2)
+    +T((sx(0)+xc)/2,dy3+13,mob?'FEATURE PERIOD':`FEATURE PERIOD · ${UP(MO[0])}–${UP(MO[8])}`,'mo mu','middle',1.3)
+    +T((xc+sx(nm-1))/2,dy3+13,mob?'HOLDOUT':`HOLDOUT · ${UP(MO[9])}–${UP(MO[nm-1])}`,'mo mu','middle',1.4);
+  const pathOf=k=>'M'+S[k].monthly_spend.map((v,i)=>q(sx(i))+' '+q(sy(v))).join('L');
+  S.forEach((s,k)=>{if(k!==SLIP)g[3]+=P(pathOf(k),'ql',.3+k*.06)});
+  g[3]+=P(pathOf(SLIP),'slip',.8);
+  CH={px0,px1,py0,py1,sx,sy};
+  g[3]+=`<g id="xh" style="display:none"><path stroke="#e8f2ff" stroke-width=".75" fill="none"/>${S.map((s,k)=>`<circle r="3.5" fill="#0b2b55" stroke="${COL[k]}" stroke-width="1.5"/>`).join('')}</g>`;
+  const ms=S[SLIP].monthly_spend,a0=[sx(0),sy(ms[0])],a8=[sx(8),sy(ms[8])];
+  g[3]+=`<circle class="t pt" style="--dl:1.6s" cx="${q(a0[0])}" cy="${q(a0[1])}" r="4.5"/><circle class="t pt" style="--dl:1.9s" cx="${q(a8[0])}" cy="${q(a8[1])}" r="4.5"/>`;
+  const j0=sy(ms[0]-46),j8=sy(ms[8]-30);
+  g[3]+=`<path class="t" style="--dl:1.7s" fill="none" stroke="#ff7a59" stroke-width="1" d="M${q(a0[0]+3)} ${q(a0[1]+5)}L${q(a0[0]+13)} ${q(j0-4)}h8M${q(a8[0]-3)} ${q(a8[1]+5)}L${q(a8[0]-13)} ${q(j8-4)}h-8"/>`
+    +T(a0[0]+25,j0,`$${Math.round(ms[0])} in ${MO[0]}`,'hd ac','start',1.7)+T(a8[0]-25,j8,`$${Math.round(ms[8])} in ${MO[8]}`,'hd ac','end',2);
+  /* end-of-line marks, dodged so they never collide */
+  {const e=S.map((s,k)=>({k,y:sy(s.monthly_spend[nm-1]),v:sy(s.monthly_spend[nm-1])})).sort((a,b)=>a.y-b.y),gp=mob?13:16;
+   for(let i=1;i<e.length;i++)if(e[i].y-e[i-1].y<gp)e[i].y=e[i-1].y+gp;
+   e.forEach(o=>{const dl=1.2+o.k*.06;g[3]+=L(px1+2,o.v,px1+(mob?5:12),o.y,'th',dl)+TAG(px1+(mob?12:20),o.y,o.k,dl);
+     if(!mob)g[3]+=T(px1+32,o.y+4,UP(S[o.k].name),o.k===SLIP?'ac':'','start',dl)});
+   if(mob)S.forEach((s,k)=>{const cx=G.x+2+(k/3|0)*(G.w/2-4),cy=dy3+30+(k%3)*14;g[3]+=TAG(cx+6,cy,k,1.4)+T(cx+17,cy+3.6,UP(s.name),k===SLIP?'ac':'','start',1.4)})}
+  S.forEach((s,k)=>{const a=segIdx[k],jit=k===SLIP?(mob?5:7.5):(mob?2:3),v=s.monthly_spend;
+    a.forEach((i,n)=>{const t=(n+.5)/a.length*(nm-1),m0=Math.min(nm-2,t|0),f=t-m0;
+      TG[2][0][i]=sx(t);TG[2][1][i]=sy(v[m0]+(v[m0+1]-v[m0])*f)+(R()*2-1)*jit})});
+
+  /* ===== 04 schedule: household share against sales share ===== */
+  G=FB[1];
+  const gut=mob?17:24,bx=G.x+gut,BW=G.w-gut,t1=G.y+(mob?42:48),h1=Math.round(Math.max(88,Math.min(176,G.h*(mob?.25:.28)))),t2=t1+h1+(mob?44:62),h2=mob?30:48;
+  const sh=S.map((s,k)=>share(k)),sl=S.map((s,k)=>sale(k)),tH=sh.reduce((a,b)=>a+b),tS=sl.reduce((a,b)=>a+b);
+  const cH=[0],cS=[0];sh.forEach((v,k)=>{cH.push(cH[k]+v/tH);cS.push(cS[k]+sl[k]/tS)});
+  const hx=k=>bx+cH[k]*BW,sxx=k=>bx+cS[k]*BW;
+  g[4]+=T(G.x,G.y+10,'HOUSEHOLD SHARE AGAINST SALES SHARE','','start',.1);
+  g[4]+=B(bx,t1,BW,h1,'w',.1)+B(bx,t2,BW,h2,'w',.5);
+  S.forEach((s,k)=>{g[4]+=`<rect class="t" style="--dl:${.7+k*.08}s" x="${q(sxx(k))}" y="${t2}" width="${q(sxx(k+1)-sxx(k))}" height="${h2}" fill="url(#h${k})"/>`});
+  for(let k=0;k<=NS;k++){if(k&&k<NS)g[4]+=L(hx(k),t1,hx(k),t1+h1,'th',.3)+L(sxx(k),t2,sxx(k),t2+h2,'',.6);
+    g[4]+=L(hx(k),t1+h1,sxx(k),t2,'pj',.4+k*.06)}
+  S.forEach((s,k)=>{const f=.3,a=(hx(k)+hx(k+1))/2,b=(sxx(k)+sxx(k+1))/2;g[4]+=TAG(a+(b-a)*f,t1+h1+(t2-t1-h1)*f,k,.8+k*.06)});
+  g[4]+=T(G.x+9,t1+h1/2,'HOUSEHOLDS','mu','middle',.3,`transform="rotate(-90 ${G.x+9} ${q(t1+h1/2)})"`)+T(G.x+9,t2+h2/2,'SALES','mu','middle',.6,`transform="rotate(-90 ${G.x+9} ${q(t2+h2/2)})"`);
+  const d1=t1-9.5,d2=t2+h2+10.5;
+  g[4]+=HD(hx(0),hx(2),d1,.9)+T((hx(0)+hx(2))/2,d1-6,`${pc(sh[0]+sh[1])} OF HOUSEHOLDS`,'mo','middle',1.1)
+    +HD(hx(5),hx(6),d1,1)+T((hx(5)+hx(6))/2,d1-6,pc(sh[5]),'mo','middle',1.2)
+    +HD(sxx(0),sxx(2),d2,1.2)+T((sxx(0)+sxx(2))/2,d2+14,`${pc(sl[0]+sl[1])} OF SALES`,'mo','middle',1.4)
+    +P(`M${q((sxx(5)+sxx(6))/2)} ${t2+h2+2}V${d2}`,'dm',1.3)+T(bx+BW,d2+14,pc(sl[5],1),'mo','end',1.5);
+  let s4=10,rr=1;for(;s4>1.5;s4-=.05){rr=Math.max(1,Math.floor((h1-6)/s4));if(S.every((s,k)=>Math.ceil(segIdx[k].length/rr)*s4*.92<=hx(k+1)-hx(k)-4))break}
+  const r4=Math.min(3.2,s4*.34);
+  S.forEach((s,k)=>{const a=segIdx[k],cols=Math.ceil(a.length/rr),dx=(hx(k+1)-hx(k)-4)/cols,dyy=(h1-6)/rr;
+    a.forEach((i,n)=>{TG[3][0][i]=hx(k)+2+((n/rr|0)+.5)*dx;TG[3][1][i]=t1+3+(n%rr+.5)*dyy})});
+  /* schedule of segments */
+  const ty=d2+(mob?34:44),hy=ty+(mob?7:9),rw=Math.max(13,Math.min(23,(G.y+G.h-hy-2)/(NS+2))),xr=G.x+G.w;
+  const c3=xr-2,c2=c3-(mob?74:132),c1=c2-(mob?64:132),cn=G.x+(mob?20:28);
+  g[4]+=T(G.x,ty,'SCHEDULE OF SEGMENTS','','start',1.2);
+  const row=(r,cells,c,dl)=>{const y=hy+rw*(r+1)-rw*.32;return T(cn,y,cells[0],c,'start',dl)+T(c1,y,cells[1],'mo '+c,'end',dl)+T(c2,y,cells[2],'mo '+c,'end',dl)+T(c3,y,cells[3],'mo '+c,'end',dl)};
+  g[4]+=L(G.x,hy,xr,hy,'ax',1.2)+row(0,['SEGMENT','HOUSEHOLDS',mob?'HH SHARE':'SHARE OF HOUSEHOLDS',mob?'SALES SHARE':'SHARE OF SALES'],'mu',1.3)+L(G.x,hy+rw,xr,hy+rw,'',1.3);
+  S.forEach((s,k)=>{const dl=1.4+k*.07;g[4]+=TAG(G.x+(mob?7:9),hy+rw*(k+1.5),k,dl)+row(k+1,[UP(s.name),fmt(s.households),pc(sh[k],1),pc(sl[k],1)],'',dl)+L(G.x,hy+rw*(k+2),xr,hy+rw*(k+2),k<NS-1?'ru':'',dl)});
+  g[4]+=row(NS+1,['TOTAL',fmt(D.totals.households),pc(tH),pc(tS)],'mu',1.9)+L(G.x,hy+rw*(NS+2),xr,hy+rw*(NS+2),'ax',1.9);
+
+  /* dot styles per sheet: [r,g,b,alpha,radius] per segment */
+  const hc=RGB(HERO);
+  ST=[S.map(()=>[...hc,.95,RB]),S.map((s,k)=>[...RGB(COL[k]),1,r2]),
+      S.map((s,k)=>k===SLIP?[...RGB(COL[k]),1,RB*1.12]:[...RGB(COL[k]),.36,RB*.8]),S.map((s,k)=>[...RGB(COL[k]),1,r4])];
+
+  const defs=`<defs><pattern id="hx" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" stroke="rgba(214,234,255,.6)" stroke-width="1"/></pattern>`
+    +COL.map((c,k)=>`<pattern id="h${k}" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4.5" height="4.5" fill="${c}" opacity=".3"/><path d="M1 0V4.5" stroke="${c}" stroke-width="1.7"/></pattern>`).join('')+'</defs>';
+  sv.innerHTML=defs+g.map((s,i)=>`<g class="ly" data-b="${['01','0','1','2','3'][i]}">${s}</g>`).join('');
+}
+
+/* ---------- dots ---------- */
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  for(const k of [0,1,3,4,5,2]){const c=cs[k],r=c[4];ctx.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${c[3].toFixed(3)})`;ctx.beginPath();
+    for(const i of segIdx[k]){ctx.moveTo(X[i]+r,Y[i]);ctx.arc(X[i],Y[i],r,0,6.2832)}ctx.fill()}
+}
+function frame(now){
+  const p=Math.min(1,(now-t0)/DUR),SP=.58;
+  for(let i=0;i<N;i++){let u=(p-DL[i]*(1-SP))/SP;u=u<0?0:u>1?1:u;u=u<.5?2*u*u:1-2*(1-u)*(1-u);
+    const dx=TX[i]-FX[i],dy=TY[i]-FY[i],ax=Math.abs(dx),ay=Math.abs(dy),d=u*(ax+ay);
+    if(HV[i]){const mx=d<ax?d:ax;X[i]=FX[i]+(dx<0?-mx:mx);Y[i]=FY[i]+(dy<0?mx-d:d-mx)}
+    else{const my=d<ay?d:ay;Y[i]=FY[i]+(dy<0?-my:my);X[i]=FX[i]+(dx<0?my-d:d-my)}}
+  let e=Math.min(1,p/.6);e=e<.5?2*e*e:1-2*(1-e)*(1-e);
+  for(let k=0;k<NS;k++)for(let j=0;j<5;j++)cs[k][j]=fs[k][j]+(ts[k][j]-fs[k][j])*e;
+  draw();
+  if(p<1)requestAnimationFrame(frame);else run=false;
+}
+function setBeat(b,snap){
+  beat=b;
+  sv.querySelectorAll('.ly').forEach(l=>l.classList.toggle('on',l.dataset.b.includes(b)));
+  document.getElementById('tbn').textContent='A-0'+(b+1);document.getElementById('tbt').textContent=TITLES[b];
+  TX=TG[b][0];TY=TG[b][1];ts=ST[b];
+  if(snap||mq.matches){X.set(TX);Y.set(TY);cs=ts.map(a=>a.slice());t0=-1e9;draw();return}
+  FX.set(X);FY.set(Y);fs=cs.map(a=>a.slice());t0=performance.now();
+  if(!run){run=true;requestAnimationFrame(frame)}
+}
+function pick(){let b=0;cards.forEach((c,i)=>{if(c.getBoundingClientRect().top<(REST?REST[i]+H*.14:H*.72))b=i});return b}
+let tick=false;
+addEventListener('scroll',()=>{if(tick)return;tick=true;requestAnimationFrame(()=>{tick=false;const b=pick();if(b!==beat)setBeat(b)})},{passive:true});
+let lw=innerWidth,lh=innerHeight,rt;
+addEventListener('resize',()=>{if(innerWidth===lw&&Math.abs(innerHeight-lh)<130)return;clearTimeout(rt);rt=setTimeout(()=>{lw=innerWidth;lh=innerHeight;build();setBeat(pick(),true)},120)});
+
+/* CAD-style read-out on the monthly-spend sheet (mouse only) */
+addEventListener('pointermove',e=>{const xh=document.getElementById('xh'),c=CH;
+  if(beat!==2||run||e.pointerType!=='mouse'||e.clientX<c.px0-12||e.clientX>c.px1+12||e.clientY<c.py0-12||e.clientY>c.py1+12){tip.hidden=true;if(xh)xh.style.display='none';return}
+  const i=Math.max(0,Math.min(MO.length-1,Math.round((e.clientX-c.px0)/(c.px1-c.px0)*(MO.length-1)))),x=q(c.sx(i));
+  xh.style.display='';xh.firstChild.setAttribute('d',`M${x} ${c.py0}V${c.py1}`);
+  [...xh.querySelectorAll('circle')].forEach((o,k)=>{o.setAttribute('cx',x);o.setAttribute('cy',q(c.sy(S[k].monthly_spend[i])))});
+  tip.innerHTML=`<h6>${MO[i]} · avg. spend per household</h6>`+S.map((s,k)=>`<div${k===SLIP?' class="a"':''}><i style="background:${COL[k]}">${MK[k]}</i><span>${s.name}</span><b>$${Math.round(s.monthly_spend[i])}</b></div>`).join('');
+  tip.hidden=false;const tw=tip.offsetWidth,thh=tip.offsetHeight;
+  tip.style.left=(e.clientX>(c.px0+c.px1)/2?e.clientX-tw-18:e.clientX+18)+'px';tip.style.top=Math.max(24,Math.min(H-thh-24,e.clientY-thh/2))+'px';
+});
+addEventListener('scroll',()=>{tip.hidden=true},{passive:true});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(mob&&cards.some((c,i)=>Math.abs(c.offsetHeight-CHT[i])>6)){build();setBeat(pick(),true)}});
+
+build();
+const b0=pick();
+if(b0===0&&!mq.matches){ /* shoppers walk in through the entrance */
+  X.set(IN[0]);Y.set(IN[1]);cs=ST[0].map(a=>[a[0],a[1],a[2],0,a[4]]);
+  requestAnimationFrame(()=>setBeat(0));
+}else{cs=ST[b0].map(a=>a.slice());requestAnimationFrame(()=>setBeat(b0,true))}
+})();
+</script>
+</body>
+</html>

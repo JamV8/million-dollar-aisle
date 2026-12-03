@@ -1,0 +1,89 @@
+<title>Aisle Visual Directions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: one quiet toolbar on top, the chosen prototype fills the rest of the screen in a frame. */
+  :root {
+    --bg: #f3f2ef; --panel: #ffffff; --fg: #1c1b19; --muted: #6a675f; --line: #d9d6cf;
+    --chip: #e9e7e2; --on: #1c1b19; --on-fg: #ffffff; --focus: #2b62c9;
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161614; --panel: #1f1e1c; --fg: #efede8; --muted: #a09c93; --line: #35332f;
+      --chip: #2a2926; --on: #efede8; --on-fg: #161614; --focus: #8fb2f5; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161614; --panel: #1f1e1c; --fg: #efede8; --muted: #a09c93; --line: #35332f;
+    --chip: #2a2926; --on: #efede8; --on-fg: #161614; --focus: #8fb2f5; color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; display: flex; flex-direction: column; }
+  .bar {
+    padding-block: 10px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  }
+  .bar h1 { font-size: 14px; font-weight: 600; margin: 0; white-space: nowrap; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; min-width: 0; flex: 1 1 320px; scrollbar-width: none; padding-block: 2px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button {
+    font: 500 13px/1 var(--sans); color: var(--fg); background: var(--chip); border: 0; border-radius: 999px;
+    padding: 9px 13px; white-space: nowrap; cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { background: var(--on); color: var(--on-fg); }
+  .tabs button:focus-visible, .bar a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .meta { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 1 1 100%; }
+  .meta p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; min-width: 0; }
+  .meta a { color: var(--fg); font-size: 13px; white-space: nowrap; margin-left: auto; }
+  .stage { flex: 1 1 auto; min-height: 0; position: relative; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+</style>
+
+<div class="bar">
+  <h1>Pick a look</h1>
+  <div class="tabs" role="tablist" aria-label="Visual directions" id="tabs"></div>
+  <div class="meta">
+    <p id="blurb"></p>
+    <a id="alone" href="#">Open on its own page</a>
+  </div>
+</div>
+<div class="stage"><iframe id="frame" title="Prototype"></iframe></div>
+
+<script>
+  const looks = [
+    { id: 'paper-ink',      name: 'Paper & Ink',       blurb: 'Warm paper, serif type, ink dots. The style of your earlier project, continued. Scroll inside the frame.' },
+    { id: 'night-market',   name: 'Night Market',      blurb: 'Dark stage, each household a point of light, a rotating 3D cloud for the six groups. Scroll inside the frame.' },
+    { id: 'receipt',        name: 'The Long Receipt',  blurb: 'The whole story prints as one till receipt, in monospace and ink dots. Scroll inside the frame.' },
+    { id: 'produce-poster', name: 'Produce Poster',    blurb: 'Flat colour fields, huge heavy type, sticker-like dots. Each screen changes colour. Scroll inside the frame.' },
+    { id: 'floor-plan',     name: 'Store Floor Plan',  blurb: 'An architect’s blueprint of the store; households walk into aisles. Scroll inside the frame.' },
+    { id: 'keynote',        name: 'Boardroom Keynote', blurb: 'Bright, minimal, centred slides with very large numbers and smooth motion. Scroll inside the frame.' }
+  ];
+  const tabs = document.getElementById('tabs'), frame = document.getElementById('frame'),
+        blurb = document.getElementById('blurb'), alone = document.getElementById('alone');
+  looks.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'tab-' + l.id; b.textContent = l.name; b.setAttribute('role', 'tab');
+    b.addEventListener('click', () => { show(l.id); try { location.hash = l.id; } catch (e) {} });
+    tabs.appendChild(b);
+  });
+  function show(id) {
+    const l = looks.find(x => x.id === id) || looks[0];
+    looks.forEach(x => document.getElementById('tab-' + x.id).setAttribute('aria-selected', String(x.id === l.id)));
+    blurb.textContent = l.blurb;
+    alone.href = l.id + '.html';
+    if (frame.dataset.id !== l.id) { frame.dataset.id = l.id; frame.src = l.id + '.html'; }
+    document.getElementById('tab-' + l.id).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  const fromHash = () => show((location.hash || '').replace('#', ''));
+  window.addEventListener('hashchange', fromHash);
+  tabs.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const i = looks.findIndex(x => x.id === frame.dataset.id);
+    const n = looks[(i + (e.key === 'ArrowRight' ? 1 : looks.length - 1)) % looks.length];
+    show(n.id); document.getElementById('tab-' + n.id).focus();
+  });
+  fromHash();
+</script>
