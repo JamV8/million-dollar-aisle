@@ -12,7 +12,7 @@
 #      is not used for clustering. But for the budget they are the single most
 #      important group, because they have the most revenue to lose.
 #
-# Input : households.rds, pca.rds, kmeans.rds
+# Input : households.rds, pca.rds, kmeans.rds, raw transactions (monthly table)
 # Output: data/processed/segments.rds (household-level labels + profile tables)
 
 source(here::here("R", "00_setup.R"))
@@ -110,12 +110,23 @@ demo_profile <- seg %>%
     .groups = "drop"
   )
 
+# Average spend per household in each calendar month, by segment. Jan-Sep is
+# the feature period; Oct-Dec is the holdout and shows what happened next.
+monthly <- load_transactions() %>%
+  mutate(date = as.Date(transaction_timestamp)) %>%
+  filter(date < as.Date("2018-01-01")) %>%     # a few late Dec 31 purchases fall on Jan 1 in UTC
+  mutate(month = lubridate::month(date)) %>%
+  inner_join(seg %>% select(household_id, segment), by = "household_id") %>%
+  count(segment, month, wt = sales_value, name = "sales") %>%
+  left_join(count(seg, segment, name = "households"), by = "segment") %>%
+  mutate(spend_per_household = sales / households, period = if_else(month <= 9, "feature", "holdout"))
+
 crosswalk <- seg %>% count(cluster, segment) %>% pivot_wider(names_from = segment, values_from = n, values_fill = 0)
 
 saveRDS(
   list(
     households = seg, cluster_profile = cluster_profile, segment_profile = segment_profile,
-    demo_profile = demo_profile, crosswalk = crosswalk,
+    demo_profile = demo_profile, crosswalk = crosswalk, monthly = monthly,
     rule = list(momentum_cut = MOMENTUM_CUT, recency_cut = RECENCY_CUT),
     levels = SEGMENT_LEVELS
   ),
@@ -127,3 +138,4 @@ cat("== Cluster profile ==\n"); show(cluster_profile)
 cat("\n== Segment profile ==\n"); show(segment_profile)
 cat("\n== Demographics (where known) ==\n"); show(demo_profile)
 cat("\n== Cluster -> segment ==\n"); print(as.data.frame(crosswalk))
+cat("\n== Monthly spend per household ==\n"); monthly %>% select(segment, month, spend_per_household) %>% pivot_wider(names_from = month, values_from = spend_per_household) %>% show()
