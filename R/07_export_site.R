@@ -89,9 +89,10 @@ summary_out <- list(
     sensitivity = rows(bud$sensitivity),
     campaign_did = rows(bud$campaign_did),
     test_design = rows(bud$test_design),
-    # a random 4,000 of the 53,130 splits, for the cloud of dots
-    cloud = rows(bud$grid_cloud %>% select(all_of(SEGMENTS), efficiency, p10_efficiency, mean_profit, p90_regret) %>%
-                   mutate(across(c(efficiency, p10_efficiency), ~ round(.x, 4)), across(c(mean_profit, p90_regret), round)))
+    # a random 4,000 of the 53,130 splits, for the cloud of dots: columns are the six
+    # segment shares (in SEGMENTS order), then average efficiency and worst-10% efficiency
+    cloud = unname(split(round(as.matrix(bud$grid_cloud %>% select(all_of(SEGMENTS), efficiency, p10_efficiency)), 3),
+                         seq_len(nrow(bud$grid_cloud))))
   )
 )
 write_json(summary_out, file.path(DIR_SITE, "summary.json"), auto_unbox = TRUE, digits = 6, dataframe = "rows", na = "null")
