@@ -1,0 +1,635 @@
+---
+title: "The Million-Dollar Aisle"
+subtitle: "Who shops, who comes back, and how to split a $1,000,000 marketing budget"
+author: "Dzhamal Chapanov · Math 167R, Project 3 · Fall 2026"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    toc-location: left
+    code-fold: true
+    code-summary: "Show code"
+    theme: cosmo
+    embed-resources: true
+    fig-align: center
+    df-print: kable
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| code-summary: "Setup: load the outputs of the R scripts"
+source(here::here("R", "00_setup.R"))
+library(patchwork)
+library(ggrepel)
+
+households <- readRDS(file.path(DIR_PROC, "households.rds"))
+pca_out    <- readRDS(file.path(DIR_PROC, "pca.rds"))
+km_out     <- readRDS(file.path(DIR_PROC, "kmeans.rds"))
+seg_out    <- readRDS(file.path(DIR_PROC, "segments.rds"))
+log_out    <- readRDS(file.path(DIR_PROC, "logistic.rds"))
+bud        <- readRDS(file.path(DIR_PROC, "budget.rds"))
+
+seg  <- seg_out$households
+prof <- seg_out$segment_profile
+rec  <- bud$recommended
+SEGMENTS <- seg_out$levels
+
+usd  <- function(x, digits = 0) paste0("$", formatC(x, format = "f", digits = digits, big.mark = ","))
+usdk <- function(x) paste0("$", formatC(x / 1000, format = "f", digits = 0, big.mark = ","), "K")
+usdm <- function(x, digits = 1) paste0("$", formatC(x / 1e6, format = "f", digits = digits), "M")
+pct  <- function(x, digits = 0) paste0(formatC(100 * x, format = "f", digits = digits), "%")
+num  <- function(x) formatC(x, format = "d", big.mark = ",")
+of   <- function(tbl, segment_name, column) tbl[[column]][tbl$segment == segment_name]
+
+named <- bud$named_score
+strategy <- function(name, column) named[[column]][str_starts(named$strategy, fixed(name))]
+REC_NAME <- "Recommended"
+
+high_value <- c("Everyday Regulars", "Stock-Up Households")
+n_hh       <- nrow(seg)
+n_left     <- sum(seg$retained == 0)
+left_share_of_sales <- sum(seg$monetary[seg$retained == 0]) / sum(seg$monetary)
+month_spend <- function(segment_name, m) seg_out$monthly$spend_per_household[seg_out$monthly$segment == segment_name & seg_out$monthly$month == m]
+sens <- bud$sensitivity
+```
+
+# 1. Executive summary
+
+A grocery retailer has \$1,000,000 for marketing and three questions: what kinds of customers it has, which of them will come back, and how to split the money. I answered them with the dunnhumby *Complete Journey* data: every purchase made in 2017 by `r num(n_hh)` households. January to September is used to describe the households. October to December is held back to check what happened next.
+
+**What kinds of customers.** A principal component analysis of twelve shopping behaviours, followed by k-means clustering, gives five groups. One business rule splits out a sixth: high-value households whose spending is already falling. The six segments are below.
+
+```{r}
+#| label: tbl-segments-short
+#| tbl-cap: "The six segments. Annual spend is the January to September spend scaled to twelve months."
+prof %>%
+  transmute(Segment = segment, Households = households,
+            `Share of households` = pct(pct_households), `Share of sales` = pct(sales_share, 1),
+            `Annual spend per household` = usd(monetary_mean * 12 / 9),
+            `Trips (median)` = frequency_med,
+            `Came back Oct to Dec` = pct(return_rate, 1)) %>%
+  knitr::kable(align = "lrrrrrr")
+```
+
+**Who comes back.** Almost everyone: `r pct(mean(seg$retained), 1)` of households shopped again in the holdout. A logistic regression ranks households by their chance of returning (test AUC `r round(log_out$auc_test, 3)`), and the strongest signals are how recently and how often they shopped. But the `r n_left` households that left were light shoppers: together they made up only `r pct(left_share_of_sales, 2)` of sales. The larger loss is households that stay and spend less. The Slipping High-Spenders went from `r usd(month_spend("Slipping High-Spenders", 1))` per household in January to `r usd(month_spend("Slipping High-Spenders", 9))` in September, and recovered only to `r usd(month_spend("Slipping High-Spenders", 12))` by December.
+
+**How to split the money.** Nobody knows how each segment responds to marketing, because the retailer has never run a randomized test (its past campaigns went to its best customers, so they cannot tell us). Instead of arguing for one split, I scored `r num(bud$settings$n_splits)` different splits under `r num(bud$settings$n_draws)` different sets of assumptions about how customers respond. The split that does best on average is:
+
+```{r}
+#| label: fig-allocation
+#| fig-cap: "The recommended split of the $1,000,000. Dollars per household assume the 2,446 panel households stand for about 244,600 customers, with 10% of each segment held out as a no-contact control group."
+#| fig-height: 3.4
+rec %>%
+  mutate(segment = fct_rev(segment)) %>%
+  ggplot(aes(allocation, segment, fill = segment)) +
+  geom_col(width = 0.65, show.legend = FALSE) +
+  geom_text(aes(label = sprintf("%s  (%s)   %s per household", usdk(allocation), pct(share), usd(dollars_per_treated, 2))),
+            hjust = -0.03, size = 3.6) +
+  scale_fill_manual(values = SEGMENT_COLORS) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.85))) +
+  labs(x = NULL, y = NULL) +
+  theme(panel.grid = element_blank(), axis.text.x = element_blank())
+```
+
+Three things to take from the simulation:
+
+1. **Spreading beats concentrating.** The recommended split earns `r pct(strategy(REC_NAME, "efficiency"))` of what the best possible split would earn in each scenario, averaged over all scenarios. Putting the whole budget into any single segment earns `r pct(max(named$efficiency[str_starts(named$strategy, "All in")]))` at best.
+2. **Chasing the model's ranking, in either direction, is a mistake.** Spending on the households most likely to return earns `r pct(strategy("Most likely to return first", "efficiency"))`: they were coming back anyway. Spending on the households least likely to return earns `r pct(strategy("Least likely to return first", "efficiency"))`: they are worth little and rarely respond.
+3. **The retailer's current habit is one of the weaker options.** Targeting the way past campaigns were targeted earns `r pct(strategy("Status quo", "efficiency"))` and is beaten by `r pct(1 - strategy("Status quo", "beats_share_of_grid"))` of all the splits tried.
+
+I cannot promise the \$1,000,000 pays for itself. That depends on how many dollars it takes to change a household's behaviour, which this data cannot reveal. So the plan keeps a 10% control group in every segment and measures the result (section 2.6).
+
+# 2. Marketing strategy and the \$1,000,000 allocation
+
+## 2.1 The budget table
+
+```{r}
+#| label: tbl-budget
+#| tbl-cap: "Required budget table. Customers are panel households x 100. Predicted return is the average model probability of shopping again in the next three months."
+actions <- c(
+  "Everyday Regulars"       = "Protect. Personal rewards on what they already buy (fuel points, store-brand offers). No blanket discounts.",
+  "Stock-Up Households"     = "Protect and build baskets. Spend-threshold offers and digital coupons on stock-up categories.",
+  "Slipping High-Spenders"  = "Win back. Personal offers on past favourites, sent when spend drops or after 21 days without a trip.",
+  "Deal-Driven Occasionals" = "Grow. Coupons for categories they do not yet buy here, starting with fresh food.",
+  "Quick-Stop Shoppers"     = "Low touch. App and email offers aimed at one extra trip a month.",
+  "Nearly Gone"             = "Lowest cost. One automated come-back message; no paid offers until they respond."
+)
+why <- c(
+  "Everyday Regulars"       = "Largest sales share and highest coupon response; little risk, so a moderate amount per household.",
+  "Stock-Up Households"     = "Same value and response as Regulars; same treatment.",
+  "Slipping High-Spenders"  = "Most revenue at risk per household, so the most dollars per household.",
+  "Deal-Driven Occasionals" = "Biggest group with the most room to grow, and reached by few campaigns so far.",
+  "Quick-Stop Shoppers"     = "Low value and almost no coupon response; cheap contact only.",
+  "Nearly Gone"             = "Almost no sales to protect; the least per household."
+)
+rec %>%
+  transmute(Segment = segment, Customers = num(customers),
+            `Predicted return` = pct(predicted_return, 1),
+            `Value (annual spend)` = usd(annual_spend),
+            `Marketing action` = actions[as.character(segment)],
+            Allocation = usd(allocation), `Percent of budget` = pct(share),
+            Justification = why[as.character(segment)]) %>%
+  bind_rows(tibble(Segment = "Total", Customers = num(sum(rec$customers)), `Predicted return` = "", `Value (annual spend)` = "",
+                   `Marketing action` = "", Allocation = usd(sum(rec$allocation)), `Percent of budget` = pct(sum(rec$share)), Justification = "")) %>%
+  knitr::kable(align = "lrrrlrrl")
+```
+
+## 2.2 A note on scale
+
+The data has `r num(n_hh)` households. Dividing \$1,000,000 by that gives \$`r round(1e6 / n_hh)` per household, about a fifth of what a household spends in a year, which no grocer would do. The data is a research panel, a small sample of a much larger customer base, so I treat each panel household as standing for `r bud$settings$panel_factor` real customers (about `r num(sum(rec$customers))` in total). The budget then works out to about `r usd(1e6 / sum(rec$treated), 2)` per contacted household, which is the scale of coupons, mailers and loyalty offers. The factor of `r bud$settings$panel_factor` is my assumption, and the result depends on it: a smaller customer base would mean more dollars per household and a different best split. One more caution: the panel is made of frequent shoppers, so a real customer base would hold more light and lapsed households than these shares suggest.
+
+## 2.3 Why not just read the answer off past campaigns?
+
+The retailer did send coupon campaigns in 2017, so the obvious idea is to measure what they did. I compared the change in weekly spend (six weeks before against six weeks after the start of each of the four large campaigns) between households that received the campaign and households in the same segment that did not.
+
+```{r}
+#| label: tbl-did
+#| tbl-cap: "Change in weekly spend, recipients minus non-recipients of the same segment, pooled over four campaigns. Interval: 95% bootstrap over households."
+bud$campaign_did %>%
+  transmute(Segment = segment,
+            `Weekly spend before, recipients` = usd(pre_recipients, 2),
+            `Weekly spend before, others` = usd(pre_others, 2),
+            `Difference in change` = usd(did, 2),
+            `95% interval` = sprintf("%s to %s", usd(did_low, 2), usd(did_high, 2))) %>%
+  knitr::kable(align = "lrrrr")
+```
+
+Read literally, the table says campaigns *reduce* spending, which is not believable. The second and third columns show why: in every segment the households chosen for a campaign were already spending far more than the others. They were picked at a high point, and a household at a high point tends to drift back toward its usual level whether or not it gets a coupon. The campaigns were targeted, not randomized, so their effect cannot be separated from who was chosen. **The data cannot tell us how much marketing changes spending.** That is why the rest of this section works with ranges of assumptions, and why the plan ends with a test.
+
+## 2.4 The simulation
+
+**The response model.** For a household that receives $b$ dollars of marketing in a year:
+
+$$\text{extra sales} = \underbrace{r_s \,(\delta \cdot \text{at risk} + \gamma \cdot \text{headroom})}_{\text{ceiling}} \times \left(1 - e^{-(b/\kappa_s)^{\text{shape}}}\right)$$
+
+The parts that come from the data:
+
+- **At risk**: the revenue the household is expected to lose if nothing is done. It is the household's annual spend times its chance of leaving (one minus the logistic model's predicted return) plus its chance of staying but fading (the segment's observed rate of dropping below half its run-rate, times how much those households lost).
+- **Headroom**: the gap between the household's annual spend and a strong household's spend (the 75th percentile, `r usd(bud$settings$benchmark)`), counted only to the extent the household is predicted to still be a customer.
+- **$r_s$**: the share of the segment's campaign recipients who redeemed at least one coupon. It is the only direct evidence of who reacts to marketing at all.
+
+```{r}
+#| label: tbl-inputs
+#| tbl-cap: "Inputs to the response model, per household, all computed from the data."
+bud$seg_inputs %>%
+  transmute(Segment = segment, `Annual spend` = usd(annual_spend), `Predicted return` = pct(predicted_return, 1),
+            `Faded (of returners)` = pct(fade_rate, 1), `Revenue at risk` = usd(at_risk_per_hh),
+            Headroom = usd(headroom_per_hh),
+            `Redeemed a coupon (of recipients)` = sprintf("%s (%d of %d)", pct(redeem_rate, 1), redeemers, recipients),
+            `Campaigns received` = round(campaigns_per_hh, 2)) %>%
+  knitr::kable(align = "lrrrrrrr")
+```
+
+The table already shows why no single rule works. Regulars and Stock-Up households respond most to coupons but have little at risk. Slipping households have three times the revenue at risk but respond half as often. Occasionals have the most realistic room to grow. Three different reasons to spend, and the prize per household turns out similar in size.
+
+**What is not known.** Seven quantities are assumptions. Rather than pick one value for each, every scenario draws each one at random from a wide range:
+
+```{r}
+#| label: tbl-ranges
+#| tbl-cap: "The unknowns and the ranges they are drawn from. The coupon redemption rates are also redrawn in every scenario from their sampling uncertainty."
+bud$ranges %>%
+  transmute(Unknown = parameter, Low = low, High = high, Meaning = meaning) %>%
+  knitr::kable(align = "lrrl")
+```
+
+**What was scored.** Every way of dividing the budget across six segments in 5% steps (`r num(bud$settings$n_splits)` splits), plus `r nrow(named) - 1` named strategies, each under the same `r num(bud$settings$n_draws)` scenarios. The best 5% split was then refined in 1% steps. Each split is scored by its *efficiency*: the extra sales it produces as a share of what the best split in that same scenario produces. An efficiency of 100% in every scenario is impossible, because the best split changes from scenario to scenario and you have to commit to one split before knowing which scenario is true.
+
+```{r}
+#| label: fig-strategies
+#| fig-cap: "Named strategies, scored over 1,000 scenarios. Dot: average efficiency. The bar reaches down to the efficiency in the worst 10% of scenarios."
+#| fig-height: 5.6
+named %>%
+  filter(!str_starts(strategy, "All in")) %>%
+  mutate(kind = case_when(str_starts(strategy, REC_NAME) ~ "Recommended", str_starts(strategy, "Status quo") ~ "Current practice", TRUE ~ "Alternative"),
+         strategy = str_replace(strategy, " \\(simulation optimum, 1% steps\\)", ""),
+         strategy = fct_reorder(strategy, efficiency)) %>%
+  ggplot(aes(efficiency, strategy)) +
+  geom_segment(aes(x = p10_efficiency, xend = efficiency, yend = strategy), colour = "grey82", linewidth = 2, lineend = "round") +
+  geom_point(aes(colour = kind), size = 3.4) +
+  geom_text(aes(label = pct(efficiency)), hjust = -0.5, size = 3.4) +
+  scale_colour_manual(values = c("Recommended" = "#ec4647", "Current practice" = "grey15", "Alternative" = "#257de0"), name = NULL) +
+  scale_x_continuous(labels = scales::percent, limits = c(0.25, 1)) +
+  labs(x = "Share of the best split's extra sales", y = NULL) +
+  theme(panel.grid.major.y = element_blank(), legend.position = "top")
+```
+
+```{r}
+#| label: tbl-strategies
+#| tbl-cap: "The same strategies with their budget shares. 'Beats' is the share of the 53,130 splits that the strategy outperforms on average. Regret is the profit left on the table against the best split of each scenario."
+named %>%
+  arrange(desc(efficiency)) %>%
+  transmute(Strategy = strategy,
+            across(all_of(SEGMENTS), ~ pct(.x)),
+            Efficiency = pct(efficiency), `Worst 10%` = pct(p10_efficiency),
+            `Average regret` = usdk(mean_regret), Beats = pct(beats_share_of_grid, 1)) %>%
+  knitr::kable(align = "lrrrrrrrrrr")
+```
+
+```{r}
+#| label: fig-cloud
+#| fig-cap: "Where the named strategies sit among all the splits. Histogram: average efficiency of 4,000 randomly chosen splits out of the 53,130."
+#| fig-height: 3.6
+marks <- named %>%
+  filter(str_starts(strategy, REC_NAME) | strategy %in% c("Equal per household", "Equal per segment", "Status quo (past campaign targeting)", "Most likely to return first")) %>%
+  mutate(label = str_replace(strategy, " \\(.*\\)", ""))
+ggplot(bud$grid_cloud, aes(efficiency)) +
+  geom_histogram(binwidth = 0.02, fill = "grey80", colour = "white") +
+  geom_vline(data = marks, aes(xintercept = efficiency), linewidth = 0.6) +
+  geom_text_repel(data = marks, aes(x = efficiency, y = Inf, label = label), angle = 90, hjust = 1, vjust = -0.4, size = 3.2, direction = "x", segment.colour = NA) +
+  scale_x_continuous(labels = scales::percent) +
+  labs(x = "Average efficiency", y = "Number of splits")
+```
+
+**How sure is the split?** In each scenario a different split wins. If the winners were all over the place, the recommendation would rest on the assumptions. @fig-winners shows where they fall.
+
+```{r}
+#| label: fig-winners
+#| fig-cap: "Budget share each segment receives in the winning split, across the 1,000 scenarios. Thick bar: middle half of scenarios. Thin bar: middle 80%. Diamond: the recommended share."
+#| fig-height: 3.4
+bud$winner_shares %>%
+  left_join(rec %>% select(segment, share), by = "segment") %>%
+  mutate(segment = fct_rev(segment)) %>%
+  ggplot(aes(y = segment, colour = segment)) +
+  geom_linerange(aes(xmin = p10, xmax = p90), linewidth = 1) +
+  geom_linerange(aes(xmin = p25, xmax = p75), linewidth = 4, alpha = 0.55) +
+  geom_point(aes(x = share), shape = 23, size = 3.4, fill = "white", stroke = 1.2, colour = "grey10") +
+  scale_colour_manual(values = SEGMENT_COLORS, guide = "none") +
+  scale_x_continuous(labels = scales::percent) +
+  labs(x = "Share of the $1,000,000", y = NULL)
+```
+
+In the middle half of scenarios the winning split gives Slipping households `r pct(of(bud$winner_shares, "Slipping High-Spenders", "p25"))` to `r pct(of(bud$winner_shares, "Slipping High-Spenders", "p75"))`, Occasionals `r pct(of(bud$winner_shares, "Deal-Driven Occasionals", "p25"))` to `r pct(of(bud$winner_shares, "Deal-Driven Occasionals", "p75"))`, and never much to Quick-Stop or Nearly Gone. Regulars and Stock-Up are the least settled: `r pct(of(bud$winner_shares, "Everyday Regulars", "p25"))` to `r pct(of(bud$winner_shares, "Everyday Regulars", "p75"))` each. The next table shows which unknown causes that.
+
+```{r}
+#| label: tbl-sensitivity
+#| tbl-cap: "Sensitivity. The 1,000 scenarios are cut in half at the median of each unknown; the table shows the best 5%-step split in each half and how the recommended split does there."
+sens %>%
+  transmute(Unknown = parameter, Half = half,
+            across(all_of(SEGMENTS), ~ pct(.x)),
+            `Recommended split: efficiency` = pct(recommended_efficiency),
+            `Splits that beat it (of 53,130)` = num(as.integer(grid_splits_beating_it))) %>%
+  knitr::kable(align = "llrrrrrrrr")
+```
+
+Only one unknown changes the answer: **kappa**, the number of dollars per household it takes to get most of the effect. When households are cheap to move, a few dollars each is enough and the money should be spread widely, as recommended. When they are expensive to move, a few dollars each achieves little anywhere, and the best split drops Regulars and Stock-Up and concentrates on Slipping households and Occasionals. This is the first thing the test in section 2.6 should settle.
+
+## 2.5 The six questions the assignment asks
+
+**1. Why each segment received its allocation.** The split is the one that performed best across the scenarios; the reasons it performs well can be read from @tbl-inputs. Occasionals get the most (`r usdk(of(rec, "Deal-Driven Occasionals", "allocation"))`) because they are the largest group, have the most room to grow and received fewer than one campaign each last year. Regulars and Stock-Up get `r usdk(of(rec, "Everyday Regulars", "allocation"))` each: they are 72% of sales and respond to coupons twice as often as anyone else, but little of their revenue is at risk. Slipping households get the most per household (`r usd(of(rec, "Slipping High-Spenders", "dollars_per_treated"), 2)`), because each has about `r usd(of(rec, "Slipping High-Spenders", "at_risk_per_hh"))` of revenue at risk, three times the figure for a Regular. Quick-Stop and Nearly Gone get the least per household: low value, and almost none of them has ever redeemed a coupon.
+
+**2. Why the allocation is not equal.** Equal per *segment* would give Nearly Gone the same \$167K as Stock-Up, which has `r round(of(prof, "Stock-Up Households", "households") / of(prof, "Nearly Gone", "households"), 1)` times the households and `r round(of(prof, "Stock-Up Households", "sales_share") / of(prof, "Nearly Gone", "sales_share"))` times the sales; it scores `r pct(strategy("Equal per segment", "efficiency"))`. Equal per *household* is better (`r pct(strategy("Equal per household", "efficiency"))`) and is close to the recommendation, which is an honest result worth stating: when you do not know who responds, spreading the money evenly is hard to beat. The recommendation improves on it by moving money from Quick-Stop and Nearly Gone, who respond least, toward Slipping households, who have the most to lose.
+
+**3. Why the highest predicted-return group did not receive the most.** Regulars and Stock-Up have predicted return above 99%. A high chance of returning means little revenue is at risk, so there is little for marketing to save. The strategy "most likely to return first" scores `r pct(strategy("Most likely to return first", "efficiency"))`. The opposite strategy is worse (`r pct(strategy("Least likely to return first", "efficiency"))`), because the households least likely to return spend little and rarely respond. Predicted return matters in the budget only when multiplied by value, and even then it is one input among three.
+
+**4. Marketing action per segment.** See @tbl-budget.
+
+**5. The success metric.** Incremental sales per contacted household over 12 weeks: the average spend of contacted households minus the average spend of the control households in the same segment. The campaign pays for itself in a segment if that difference, times the gross margin, exceeds the dollars spent per household. Secondary: the share of households active in the 12 weeks, and for Slipping households the share back above their January to June run-rate.
+
+**6. Testing whether the spend caused the purchases.** Random assignment. Section 2.6.
+
+## 2.6 Break-even and the test
+
+```{r}
+#| label: tbl-test
+#| tbl-cap: "Break-even and test design per segment, at a gross margin of 27%. Detectable lift: the smallest true effect on 12-week spend that a 90/10 randomized split finds 80% of the time at 5% significance, after adjusting for each household's spend in the 12 weeks before."
+bud$test_design %>%
+  left_join(rec %>% select(segment, breakeven_lift), by = "segment") %>%
+  transmute(Segment = segment, Contacted = num(treated), Control = num(control),
+            `Spend per household` = usd(dollars_per_treated, 2),
+            `Extra sales needed to break even` = usd(breakeven_sales, 2),
+            `As share of annual spend` = pct(breakeven_lift, 1),
+            `Detectable lift (12 weeks)` = usd(detectable_lift, 2)) %>%
+  knitr::kable(align = "lrrrrrr")
+```
+
+**Break-even.** Each contacted Regular must add `r usd(of(rec, "Everyday Regulars", "breakeven_sales"), 2)` of sales in the year for the spend on them to pay back, which is `r pct(of(rec, "Everyday Regulars", "breakeven_lift"), 1)` of what they already spend. For Nearly Gone the bar is `r pct(of(rec, "Nearly Gone", "breakeven_lift"), 1)` of their spend, which is the reason they get so little.
+
+**Will the \$1,000,000 pay for itself?** Under my ranges it does in `r pct(strategy(REC_NAME, "prob_pays_back"))` of scenarios, and the average result is a loss of `r usdk(-strategy(REC_NAME, "mean_profit"))` in the first year. I do not present that as a forecast: the level depends almost entirely on kappa, and the ranges are mine. In the half of scenarios where households are cheap to move the recommended split loses `r usdk(-sens$recommended_profit[sens$parameter == "kappa" & sens$half == "low"])` on average, close to break-even; in the other half it loses `r usdk(-sens$recommended_profit[sens$parameter == "kappa" & sens$half == "high"])`. It also counts only twelve months of margin and nothing for keeping a customer in later years. What the simulation does establish is the *ranking* of splits, which barely moves with these levels.
+
+**The test.**
+
+1. Before any campaign, randomly assign 10% of each segment to a control group that receives no marketing from this budget. Random assignment is what the past campaigns lacked.
+2. Run the campaigns for 12 weeks and compare average spend per household between contacted and control households, within each segment, adjusting for each household's spend in the 12 weeks before. That adjustment removes most of the noise, because past spend predicts future spend well (correlation `r round(of(bud$test_design, "Everyday Regulars", "correlation"), 2)` for Regulars).
+3. In every segment the detectable lift in @tbl-test is smaller than the extra sales needed to break even, so the test can tell "pays for itself" from "does nothing".
+4. Spend the budget in two halves. After the first 12 weeks, re-estimate the response per segment and re-run the simulation with real numbers in place of the ranges. If the measured effects are small (high kappa), move the second half toward Slipping households and Occasionals, as @tbl-sensitivity indicates.
+
+# 3. Data and household features
+
+**Source.** The `completejourney` R package: `r num(1469307)` purchase rows from 2,469 households in 2017, with product, coupon, campaign and (for a third of households) demographic tables.
+
+**Why the full data and not `transactions_sample`.** The starter code loads a 5% random sample of purchase rows. In a 5% sample most households show no purchase in any given three months simply because their rows were not drawn, so "did not return" would mostly measure the sampling, not the customer. I used the full transactions (`get_transactions()`).
+
+**Design.** One row per household. Features use only January 1 to September 30. The outcome, *returned*, is 1 if the household made at least one purchase from October 1 to December 31. `r num(n_hh)` households shopped in the feature period; `r num(sum(seg$retained))` returned and `r n_left` did not.
+
+**Features.** Twenty-two behaviours per household, in five groups:
+
+| Group | Features |
+|---|---|
+| Recency, frequency, money | days since last trip, number of trips, total spend, average basket, spend per month |
+| Engagement | active weeks, products, categories, departments and stores shopped |
+| Trend | momentum: July to September monthly spend against January to June, on a log scale |
+| Price and promotion | share of shelf price saved through discounts, share of trips using a coupon, campaigns received, coupons redeemed, store-brand share |
+| What they buy | share of spend on fuel, fresh food, packaged food, and drugstore and general merchandise |
+
+**Product roll-up.** The 31 departments are grouped into four that describe why a household comes to the store: fuel; fresh (produce, meat, seafood, deli, bakery); packaged (grocery, frozen, packaged meat); and drugstore and general merchandise. Brand is rolled up to store brand against national brand.
+
+**Demographics.** Only `r sum(seg$has_demographics)` households have demographics, and only `r sum(seg$has_demographics & seg$retained == 0)` of those did not return. They are used to describe segments, not to predict.
+
+# 4. PCA: the dimensions of shopping behaviour
+
+**Inputs.** Twelve behaviours, standardized. Counts and dollars are log-transformed because they are right-skewed. Total spend is left out on purpose: spend = trips x average basket, so on the log scale it is an exact sum of two other inputs. Including it produces an eigenvalue of `r formatC(pca_out$smallest_eigenvalue_with_monetary, format = "e", digits = 0)`, a dimension with no information.
+
+```{r}
+#| label: fig-scree
+#| fig-cap: "Variance explained by each principal component."
+#| fig-height: 3
+pca_out$variance %>%
+  ggplot(aes(component, prop_var)) +
+  geom_col(fill = "grey70", width = 0.7) +
+  geom_line(aes(y = cum_var, group = 1), colour = "#257de0", linewidth = 0.8) +
+  geom_point(aes(y = cum_var), colour = "#257de0", size = 2) +
+  geom_text(aes(y = cum_var, label = pct(cum_var)), vjust = -1, size = 3, colour = "#257de0") +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 1.08)) +
+  labs(x = NULL, y = "Share of variance (bars) and cumulative (line)")
+```
+
+The first three components hold `r pct(pca_out$variance$cum_var[3], 1)` of the variance. Six have eigenvalues above 1, but the fourth to sixth each describe mainly one input, so the clustering uses the first three.
+
+```{r}
+#| label: fig-loadings
+#| fig-cap: "Loadings of the twelve behaviours on the first three components."
+#| fig-height: 4.6
+pca_out$loadings %>%
+  select(variable, PC1, PC2, PC3) %>%
+  pivot_longer(-variable, names_to = "component", values_to = "loading") %>%
+  mutate(variable = fct_rev(fct_inorder(variable))) %>%
+  ggplot(aes(loading, variable, fill = loading > 0)) +
+  geom_col(width = 0.7, show.legend = FALSE) +
+  geom_vline(xintercept = 0, linewidth = 0.3) +
+  facet_wrap(~ component) +
+  scale_fill_manual(values = c("TRUE" = "#257de0", "FALSE" = "#ec4647")) +
+  labs(x = "Loading", y = NULL)
+```
+
+- **PC1, engagement (`r pct(pca_out$variance$prop_var[1], 1)`).** High trips, many categories, many stores, and low recency. A household high on PC1 shops often, buys widely and was in the store recently.
+- **PC2, trip style (`r pct(pca_out$variance$prop_var[2], 1)`).** Positive: big baskets and coupon use. Negative: store brands and fuel. It separates the weekly stock-up from the frequent fill-up.
+- **PC3, mission (`r pct(pca_out$variance$prop_var[3], 1)`).** Positive: discounts and fresh food. Negative: drugstore and general merchandise. It separates the deal-seeking food shopper from the convenience shopper.
+
+# 5. K-means clustering
+
+K-means was run on the scores of the first three components for k = 2 to 8, with 50 random starts each.
+
+```{r}
+#| label: fig-k
+#| fig-cap: "Diagnostics for the number of clusters. Stability is the lowest bootstrap Jaccard similarity of any cluster over 100 resamples; above 0.75 is conventionally stable."
+#| fig-height: 3
+d <- km_out$diagnostics
+p1 <- ggplot(d, aes(k, tot_withinss)) + geom_line() + geom_point() + labs(title = "Within-cluster sum of squares", y = NULL)
+p2 <- ggplot(d, aes(k, avg_silhouette)) + geom_line() + geom_point() + ylim(0, NA) + labs(title = "Average silhouette", y = NULL)
+p3 <- ggplot(d, aes(k, jaccard_min)) + geom_line() + geom_point() + geom_hline(yintercept = 0.75, linetype = 2) + ylim(0.5, 1) + labs(title = "Stability of the weakest cluster", y = NULL)
+(p1 | p2 | p3) & geom_vline(xintercept = km_out$k_final, colour = "#ec4647", alpha = 0.5) & theme(plot.title = element_text(size = 10))
+```
+
+```{r}
+#| label: tbl-k
+#| tbl-cap: "Cluster sizes and diagnostics by k."
+d %>%
+  transmute(k, `Variance explained` = pct(var_explained), Silhouette = round(avg_silhouette, 3),
+            `Smallest cluster` = pct(smallest_pct, 1), `Stability (min / mean)` = sprintf("%.2f / %.2f", jaccard_min, jaccard_mean), Sizes = sizes) %>%
+  knitr::kable(align = "rrrrrl")
+```
+
+**Why k = 5.** The statistics do not choose for me. There is no elbow, and the silhouette is flat from k = 3 to 6 (`r round(min(d$avg_silhouette[d$k %in% 3:6]), 2)` to `r round(max(d$avg_silhouette[d$k %in% 3:6]), 2)`): households form a continuum, not separate islands. So k was chosen on usefulness, with the statistics as a check. Five is the smallest k that separates the two kinds of high-value household (frequent fill-up against weekly stock-up) and the two kinds of light household (quick-stop against nearly gone), and each of the five calls for a different marketing action. Its weakest cluster is stable (`r round(d$jaccard_min[d$k == 5], 2)`), and its smallest holds `r pct(d$smallest_pct[d$k == 5], 1)` of households, enough to act on. At k = 6 no new actionable group appears, and from k = 7 stability falls below 0.75.
+
+```{r}
+#| label: fig-pca-scatter
+#| fig-cap: "Households on the first three principal components, coloured by final segment."
+#| fig-height: 4.4
+base <- ggplot(seg, aes(colour = segment)) + scale_colour_manual(values = SEGMENT_COLORS, name = NULL) +
+  guides(colour = guide_legend(override.aes = list(size = 3, alpha = 1), nrow = 2))
+(base + geom_point(aes(PC1, PC2), size = 0.6, alpha = 0.55) + labs(x = "PC1: engagement", y = "PC2: trip style")) +
+  (base + geom_point(aes(PC1, PC3), size = 0.6, alpha = 0.55) + labs(x = "PC1: engagement", y = "PC3: mission")) +
+  plot_layout(guides = "collect") & theme(legend.position = "bottom")
+```
+
+# 6. From clusters to business segments
+
+K-means groups households that are mathematically similar. It knows nothing about what the business can do with a group. Two things change between the five clusters and the six segments.
+
+**Names.** Each cluster gets a label that states its evidence (@tbl-profile).
+
+**One rule.** Inside the two high-value clusters I separate the households whose spending is already falling: July to September monthly spend at or below 60% of their January to June level, or no trip for more than 21 days (the median for these clusters is 3 days). K-means cannot find them, because momentum is one input of twelve and loads on the fourth component, which the clustering does not use. For the budget they matter more than any cluster boundary.
+
+```{r}
+#| label: tbl-crosswalk
+#| tbl-cap: "Clusters (rows) against segments (columns)."
+knitr::kable(seg_out$crosswalk)
+```
+
+```{r}
+#| label: tbl-profile
+#| tbl-cap: "Segment profiles from the feature period (medians unless noted)."
+prof %>%
+  transmute(Segment = segment, `Days since last trip` = recency_med, Trips = frequency_med, `Basket` = usd(avg_basket_med),
+            Categories = categories_med, `Discount rate` = pct(discount_rate_med), `Coupon trips (mean)` = pct(coupon_trip_share, 1),
+            `Store brand` = pct(private_share_med), `Buys fuel` = pct(fuel_buyers), `Fresh` = pct(fresh_share_med),
+            `Drug / GM` = pct(drug_gm_share_med), `Got a campaign` = pct(got_campaign)) %>%
+  knitr::kable(align = "lrrrrrrrrrrr")
+```
+
+| Segment | Evidence for the label |
+|---|---|
+| Everyday Regulars | Most trips (median `r of(prof, "Everyday Regulars", "frequency_med")`), small baskets, `r pct(of(prof, "Everyday Regulars", "fuel_buyers"))` buy fuel, highest store-brand share. The store is part of their routine. |
+| Stock-Up Households | Same spend from fewer trips and the largest baskets (`r usd(of(prof, "Stock-Up Households", "avg_basket_med"))`); most coupon use. The weekly big shop. |
+| Slipping High-Spenders | High-value history, but July to September spend at 60% or less of their earlier level, or three weeks without a trip. |
+| Deal-Driven Occasionals | About two trips a month, highest discount rate and fresh-food share, far fewer categories than the high-value groups. They use the store for part of their shopping. |
+| Quick-Stop Shoppers | About one small trip every three weeks, highest drugstore and general merchandise share. Convenience visits. |
+| Nearly Gone | Median `r of(prof, "Nearly Gone", "frequency_med")` trips in nine months, last seen about `r round(of(prof, "Nearly Gone", "recency_med"))` days before the cutoff. |
+
+**Did the segments mean anything afterwards?** The holdout was not used to build them, so it is a fair check.
+
+```{r}
+#| label: fig-monthly
+#| fig-cap: "Average spend per household by month. The segments were defined with data to the left of the dashed line only."
+#| fig-height: 4
+ends <- seg_out$monthly %>% filter(month == 12)
+ggplot(seg_out$monthly, aes(month, spend_per_household, colour = segment)) +
+  geom_vline(xintercept = 9.5, linetype = 2, colour = "grey50") +
+  annotate("text", x = 9.6, y = 310, label = "holdout starts", hjust = 0, size = 3, colour = "grey35") +
+  geom_line(aes(linewidth = segment == "Slipping High-Spenders")) +
+  geom_text(data = ends, aes(label = segment), hjust = 0, nudge_x = 0.15, size = 3) +
+  scale_linewidth_manual(values = c("TRUE" = 1.6, "FALSE" = 0.7), guide = "none") +
+  scale_colour_manual(values = SEGMENT_COLORS, guide = "none") +
+  scale_x_continuous(breaks = 1:12, labels = month.abb, limits = c(1, 15.2)) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(x = NULL, y = "Spend per household")
+```
+
+```{r}
+#| label: tbl-validation
+#| tbl-cap: "What happened in the holdout. Faded: returned, but at under half the earlier monthly run-rate."
+prof %>%
+  transmute(Segment = segment, `Returned` = pct(return_rate, 1), `Did not return` = not_returned, `Faded` = pct(faded_rate, 1),
+            `Monthly spend, Jan to Sep` = usd(feature_monthly), `Monthly spend, Oct to Dec` = usd(holdout_monthly),
+            Change = pct(holdout_change)) %>%
+  knitr::kable(align = "lrrrrrr")
+```
+
+The Slipping households did not bounce back: their holdout spend ran `r pct(-of(prof, "Slipping High-Spenders", "holdout_change"))` below their feature-period level and `r pct(of(prof, "Slipping High-Spenders", "faded_rate"))` of them fell below half, while Regulars and Stock-Up households rose. The rule found a real group.
+
+**Most valuable and most growth.** Stock-Up Households and Everyday Regulars are the most valuable: `r pct(sum(prof$sales_share[prof$segment %in% high_value]))` of sales from `r pct(sum(prof$pct_households[prof$segment %in% high_value]))` of households. Deal-Driven Occasionals have the most growth opportunity: the largest segment, still active (`r pct(of(prof, "Deal-Driven Occasionals", "return_rate"), 1)` returned), spending a third of what a high-value household spends, and only `r pct(of(prof, "Deal-Driven Occasionals", "got_campaign"))` of them received any campaign.
+
+# 7. Logistic regression: who returns
+
+**Model.** A logistic regression of *returned* on the same twelve behaviours used in the PCA, fitted on a 75% training set (stratified so both sets keep the `r pct(mean(seg$retained == 0), 1)` non-return rate) and evaluated on the 25% test set.
+
+```{r}
+#| label: tbl-coefs
+#| tbl-cap: "Coefficients of the final model (log-odds of returning)."
+log_out$coefs %>%
+  transmute(Term = term, Estimate = round(estimate, 3), `Std. error` = round(std.error, 3),
+            `p-value` = formatC(p.value, format = "g", digits = 2), `Odds ratio` = round(odds_ratio, 2)) %>%
+  knitr::kable(align = "lrrrr")
+```
+
+The households most likely to return shopped recently (recency has the strongest effect), shop often, use coupons on their trips, and have steady or rising spend (momentum). Basket size and what they buy add nothing once those are known.
+
+```{r}
+#| label: fig-model
+#| fig-cap: "Left: ROC curve on the test set. Right: calibration, predicted against observed return rate in eight equal groups of test households."
+#| fig-height: 3.4
+p_roc <- ggplot(log_out$roc, aes(1 - specificity, sensitivity)) +
+  geom_abline(linetype = 2, colour = "grey60") + geom_path(colour = "#257de0", linewidth = 0.9) +
+  annotate("text", x = 0.55, y = 0.2, label = sprintf("AUC %.3f\n95%% CI %.3f to %.3f", log_out$auc_test, log_out$auc_ci[1], log_out$auc_ci[3]), size = 3.4) +
+  coord_equal() + labs(x = "False positive rate", y = "True positive rate")
+p_cal <- ggplot(log_out$calibration, aes(mean_predicted, observed)) +
+  geom_abline(linetype = 2, colour = "grey60") +
+  geom_errorbar(aes(ymin = observed - 1.96 * se, ymax = pmin(observed + 1.96 * se, 1)), width = 0, colour = "grey50") +
+  geom_point(colour = "#257de0", size = 2.2) + coord_equal(xlim = c(0.5, 1), ylim = c(0.5, 1)) +
+  labs(x = "Predicted probability of returning", y = "Observed share returning")
+p_roc | p_cal
+```
+
+**Held-out performance.** Test AUC `r round(log_out$auc_test, 3)` (95% bootstrap interval `r round(log_out$auc_ci[1], 3)` to `r round(log_out$auc_ci[3], 3)`). Brier score `r round(log_out$brier_test, 3)` against `r round(log_out$brier_null, 3)` for always predicting the base rate. The probabilities are well calibrated.
+
+```{r}
+#| label: tbl-cutoffs
+#| tbl-cap: "Test-set results at two cutoffs. Sensitivity: share of true returners predicted to return. Specificity: share of true non-returners flagged."
+log_out$cutoff_table %>%
+  transmute(Cutoff = cutoff, Accuracy = pct(accuracy, 1), Sensitivity = pct(sensitivity, 1), Specificity = pct(specificity, 1), `Households flagged` = flagged) %>%
+  knitr::kable(align = "rrrrr")
+```
+
+Accuracy is the wrong yardstick here. Predicting "returns" for everyone is `r pct(mean(seg$retained), 1)` accurate and finds no one at risk. At the usual 0.5 cutoff the model catches only `r pct(log_out$cutoff_table$specificity[1])` of the households that leave. At a cutoff of `r log_out$cutoff_youden`, chosen on the training data, it catches `r pct(log_out$cutoff_table$specificity[2])` of them.
+
+**Do PCA scores or clusters improve the model?**
+
+```{r}
+#| label: tbl-cv
+#| tbl-cap: "Cross-validated comparison on the training set (10 folds, repeated 5 times). PCA and k-means were refit inside each fold so that no test information leaks."
+log_out$cv_summary %>%
+  transmute(Model = model, `AUC` = round(cv_auc, 3), `AUC sd across folds` = round(cv_auc_sd, 3), Brier = round(cv_brier, 4)) %>%
+  knitr::kable(align = "lrrr")
+```
+
+No. Every model with more than recency alone lands between `r round(min(log_out$cv_summary$cv_auc[-1]), 3)` and `r round(max(log_out$cv_summary$cv_auc), 3)`, and the fold-to-fold spread is about 0.05, so the differences are noise. PCA scores are linear combinations of the same twelve inputs, so they cannot add information; they can only repackage it.
+
+**Multicollinearity.** In the behaviour model the largest variance inflation factors are `r log_out$vif_table %>% filter(str_detect(model, "Behaviour \\(12")) %>% slice_max(vif, n = 2) %>% mutate(t = sprintf("%s (%.1f)", term, vif)) %>% pull(t) %>% paste(collapse = " and ")`: households that shop often also buy many categories. That inflates those two standard errors but does not hurt prediction. Replacing the behaviours with PC scores removes the problem entirely (the scores are uncorrelated by construction, VIF about 1) at no gain in accuracy. Adding all twelve PC scores *to* the twelve behaviours is an exact linear dependence: R cannot estimate `r log_out$n_aliased` of the coefficients.
+
+**The model inside the segments.**
+
+```{r}
+#| label: tbl-model-segment
+#| tbl-cap: "Out-of-fold predictions by segment. Flagged: predicted probability below the cutoff. AUC is not shown where fewer than five households left."
+log_out$by_segment %>%
+  transmute(Segment = segment, Households = households, `Did not return` = not_returned,
+            `Observed return` = pct(observed_return, 1), `Predicted return` = pct(predicted_return, 1),
+            `AUC within segment` = ifelse(is.na(auc), "", formatC(auc, format = "f", digits = 2)),
+            Flagged = pct(flagged_at_youden)) %>%
+  knitr::kable(align = "lrrrrrr")
+```
+
+The model largely rediscovers the segments: it flags `r pct(of(log_out$by_segment, "Nearly Gone", "flagged_at_youden"))` of Nearly Gone and `r pct(of(log_out$by_segment, "Everyday Regulars", "flagged_at_youden"))` of Regulars. It flags only `r pct(of(log_out$by_segment, "Slipping High-Spenders", "flagged_at_youden"))` of the Slipping households, because most of them do come back; they come back spending less, which a return model cannot see. Return and value are different questions, and the budget needs both.
+
+# 8. Assumptions, limits and what would help
+
+**Assumptions behind the allocation.**
+
+- The panel stands for a customer base 100 times larger with the same mix of segments. The panel is of frequent shoppers, so the true mix has more light customers.
+- The response model: marketing can recover part of the revenue at risk and part of the headroom, in proportion to how often a segment has redeemed coupons, with diminishing returns per household. The seven unknowns in @tbl-ranges are ranges I chose, not estimates.
+- Coupon redemption stands in for responsiveness to all marketing. A household may ignore coupons and still react to an app offer or fuel points; the *lambda* unknown allows for that only partly.
+- Within a segment every household gets the same amount.
+- One year of gross margin is counted. Nothing is counted for keeping a customer in later years, which understates retention spending.
+- Segment behaviour in the next year resembles October to December 2017.
+
+**What additional information would improve the decision.**
+
+- A randomized test of marketing by segment. It replaces every unknown above with a measurement.
+- Product margins, so that offers are costed on profit and not on sales.
+- The cost and reach of each channel (mail, email, app, fuel rewards) per household.
+- More than one year of history, to separate seasonal dips from real decline and to see customer lifetimes.
+- The reason a household slips: moved away, switched to a competitor, or a change in the household. A short survey of Slipping households would be cheap.
+- Demographics for all households, not a third of them.
+
+# 9. The ten questions
+
+1. **What does PC1 represent?** Overall engagement. It loads positively on trips (`r round(of(rename(pca_out$loadings, segment = variable), "log_frequency", "PC1"), 2)`), categories (`r round(of(rename(pca_out$loadings, segment = variable), "log_categories", "PC1"), 2)`) and stores, and negatively on recency (`r round(of(rename(pca_out$loadings, segment = variable), "log_recency", "PC1"), 2)`). Segment averages on PC1 run in order of value, from `r round(of(prof, "Everyday Regulars", "PC1"), 1)` for Regulars to `r round(of(prof, "Nearly Gone", "PC1"), 1)` for Nearly Gone.
+2. **Why k = 5?** The silhouette is flat from 3 to 6, so I chose the smallest k whose clusters each call for a different action, and checked that every cluster is stable and large enough (section 5).
+3. **How do segments differ from clusters?** Segments are the five clusters with evidence-based names plus one business rule that pulls the slipping households out of the two high-value clusters (section 6).
+4. **Most valuable? Most growth?** Stock-Up Households and Everyday Regulars are most valuable. Deal-Driven Occasionals have the most growth opportunity.
+5. **Who is most likely to return?** Households that shopped recently, shop often, use coupons and have steady spend: Regulars and Stock-Up households, above 99%.
+6. **Why not spend most on the highest predicted return?** They return anyway, so the spend buys little that would not have happened. In the simulation that strategy scores `r pct(strategy("Most likely to return first", "efficiency"))` against `r pct(strategy(REC_NAME, "efficiency"))` for the recommendation.
+7. **Why is an equal split not automatically reasonable?** Segments differ in size, value, risk and response. Equal per segment gives `r usd(1e6 / 6 / of(rec, "Nearly Gone", "treated"), 2)` to each Nearly Gone household and `r usd(1e6 / 6 / of(rec, "Deal-Driven Occasionals", "treated"), 2)` to each Occasional. Equal per household is a reasonable default under uncertainty, and the recommendation is a modest improvement on it.
+8. **What assumptions?** Section 8.
+9. **What additional information?** Section 8.
+10. **What experiment?** A randomized 10% no-contact control group within every segment, comparing 12-week spend per household (section 2.6).
+
+# Appendix: the analysis scripts
+
+Each script runs from the project root with `Rscript R/0X_name.R` and writes to `data/processed/`. This report only reads those outputs.
+
+```{r}
+#| eval: false
+#| file: ../R/00_setup.R
+#| code-summary: "R/00_setup.R: constants, paths, data loader"
+```
+
+```{r}
+#| eval: false
+#| file: ../R/01_build_features.R
+#| code-summary: "R/01_build_features.R: one row per household"
+```
+
+```{r}
+#| eval: false
+#| file: ../R/02_pca.R
+#| code-summary: "R/02_pca.R: principal component analysis"
+```
+
+```{r}
+#| eval: false
+#| file: ../R/03_kmeans.R
+#| code-summary: "R/03_kmeans.R: k-means and diagnostics"
+```
+
+```{r}
+#| eval: false
+#| file: ../R/04_segments.R
+#| code-summary: "R/04_segments.R: clusters to segments"
+```
+
+```{r}
+#| eval: false
+#| file: ../R/05_logistic.R
+#| code-summary: "R/05_logistic.R: logistic regression"
+```
+
+```{r}
+#| eval: false
+#| file: ../R/06_budget.R
+#| code-summary: "R/06_budget.R: budget simulation"
+```

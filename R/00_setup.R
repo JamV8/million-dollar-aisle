@@ -39,6 +39,17 @@ load_transactions <- function(sample_only = FALSE) {
   readRDS(cache)
 }
 
+# ---- Segment colours (one place, used by every figure) ----------------------
+# Checked for colour-blind separation; every chart also labels segments by name.
+SEGMENT_COLORS <- c(
+  "Everyday Regulars"       = "#257de0",
+  "Stock-Up Households"     = "#00b894",
+  "Slipping High-Spenders"  = "#ec4647",
+  "Deal-Driven Occasionals" = "#f2a600",
+  "Quick-Stop Shoppers"     = "#6a4ce2",
+  "Nearly Gone"             = "#ee7fac"
+)
+
 # ---- Plot style -------------------------------------------------------------
 theme_set(
   theme_minimal(base_size = 12) +
