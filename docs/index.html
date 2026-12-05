@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Million-Dollar Aisle</title>
+<meta name="description" content="A grocery chain has $1,000,000 for marketing. 2,446 real households, six kinds of shopper, and 53,130 ways to split the money.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="2,446 points of light, one per household, that regroup into a new chart with every section of the story"></canvas>
+<div class="veil"></div>
+<header class="bar" id="bar">
+  <span class="wm">The Million-Dollar Aisle</span>
+  <span class="tk" id="tk"></span>
+  <a class="rep" href="report.html">Full report &rarr;</a>
+</header>
+
+<main id="story">
+  <section class="beat hero"><div class="copy">
+    <p class="kick">Math 167R <span>·</span> Project 3 <span>·</span> Dzhamal Chapanov</p>
+    <h1><span>The</span><span>Million-Dollar</span><span><em>Aisle</em></span></h1>
+    <p class="lede">A grocery chain has <b data-v="budget"></b> to spend on marketing. I followed <b data-v="households"></b> real households through a year of shopping, <b data-v="rows"></b> purchases, to work out who should get it.</p>
+    <p class="note"><i class="lamp"></i>Each dot is one household.</p>
+    <p class="cue">Scroll &darr;</p>
+  </div></section>
+
+  <section class="beat"><div class="copy">
+    <p class="kick">01 <span>/ 07</span> &nbsp;Segments</p>
+    <h2>Six kinds of <em>shopper</em></h2>
+    <p class="body">Every household is described by twelve habits, measured from January to September: how often it shops, how recently, how big the basket is, how much it buys on discount.</p>
+    <p class="body xtra">PCA folds the twelve into three axes that keep <b data-v="pc3cum"></b> of the differences between households. K-means finds five groups in that space. One rule adds a sixth: valuable households whose spending has fallen below <b data-v="slip_ratio"></b> of what it was.</p>
+    <div class="rcpt" id="rcpt"></div>
+  </div></section>
+
+  <section class="beat"><div class="copy">
+    <p class="kick">02 <span>/ 07</span> &nbsp;Value</p>
+    <h2>Where the <em>sales</em> are</h2>
+    <p class="body">Households are not sales. Everyday Regulars and Stock-Up Households are <b data-v="top2_hh"></b> of the dots and <b data-v="top2_sales"></b> of the dollars.</p>
+    <p class="body">Nearly Gone is <b data-v="ng_hh"></b> of the dots and <b data-v="ng_sales"></b> of the dollars.</p>
+  </div></section>
+
+  <section class="beat"><div class="copy">
+    <p class="kick">03 <span>/ 07</span> &nbsp;Risk</p>
+    <h2>The quiet <em>leak</em></h2>
+    <p class="body">Slipping High-Spenders spent <b class="hot" data-v="slip_jan"></b> a month in January and <b class="hot" data-v="slip_sep"></b> in September.</p>
+    <p class="body">They did not leave. <b data-v="slip_return"></b> of them were still shopping in the last three months of the year. They just spent less, and nothing in a list of lost customers would show it.</p>
+  </div></section>
+
+  <section class="beat"><div class="copy">
+    <p class="kick">04 <span>/ 07</span> &nbsp;Retention</p>
+    <h2>Almost everyone <em>comes back</em></h2>
+    <p class="body">A logistic regression learned from January to September who shops again in October to December. Given one household that returned and one that did not, it picks the right one <b data-v="auc_pct"></b> of the time <span class="dim">(test AUC <span data-v="auc"></span>)</span>.</p>
+    <p class="body">The white dots are the <b data-v="not_returned"></b> households that never came back. The model had most of them on the right. But together they were only <b data-v="nonret_sales"></b> of sales.</p>
+    <p class="body xtra">Losing customers is the small problem. Customers who stay and spend less are the large one.</p>
+  </div></section>
+
+  <section class="beat"><div class="copy">
+    <p class="kick">05 <span>/ 07</span> &nbsp;Budget</p>
+    <h2><span data-v="n_splits"></span> ways to split <em>a million</em></h2>
+    <p class="body">How strongly does each kind of shopper react to marketing? This data cannot say. The chain never ran a randomized test, and its past campaigns went to its best customers.</p>
+    <p class="body">So I did not argue for one split. I scored every way to divide the money in <span data-v="step"></span> steps under <b data-v="n_draws"></b> different sets of assumptions about how customers respond.</p>
+    <p class="note"><i class="lamp"></i>Each dot is now one split. Further right earns more.</p>
+  </div></section>
+
+  <section class="beat"><div class="copy">
+    <p class="kick">06 <span>/ 07</span> &nbsp;Recommendation</p>
+    <h2>The <em>split</em></h2>
+    <p class="body">The winner spreads the money widely and gives the most per household to the Slipping High-Spenders, where the most revenue is about to be lost.</p>
+    <p class="note"><i class="lamp"></i>Each dot is now <span data-v="dot_dollars"></span> of the budget.</p>
+    <div class="pick" id="pick" role="group" aria-label="Compare ways to split the budget"></div>
+    <p class="score" id="score" aria-live="polite"></p>
+  </div></section>
+
+  <section class="beat"><div class="copy">
+    <p class="kick">07 <span>/ 07</span> &nbsp;Proof</p>
+    <h2>Will it <em>pay back?</em></h2>
+    <p class="body">Nobody can know from this data. Across my scenarios the plan pays for itself within a year in <b data-v="pays_back"></b> of them. It mostly depends on one number the chain has never measured: how many dollars it takes to change what a household does.</p>
+    <p class="body">So the plan measures it. In every segment one household in ten gets nothing <span class="dim">(the white dots)</span>. After <span data-v="weeks"></span> weeks the gap between the two groups is the real effect, and the money is re-split on evidence.</p>
+    <p class="note"><i class="lamp"></i>Each dot is one household again.</p>
+    <table class="tbl xtra" id="test"></table>
+  </div></section>
+
+  <section class="beat end"><div class="copy">
+    <p class="kick">In three sentences</p>
+    <h2>What I would tell the <em>CEO</em></h2>
+    <ol class="fin">
+      <li>You have six kinds of customer, and two of them bring in <b data-v="top2_sales"></b> of your sales.</li>
+      <li>Customers who leave cost you <b data-v="nonret_sales"></b> of sales. Customers who stay and spend less cost you far more.</li>
+      <li>Spread the <b data-v="budget"></b> widely, lean toward the households that are slipping, hold out one in ten, and measure.</li>
+    </ol>
+    <p class="links"><a class="btn" href="report.html">Read the full report</a><a class="btn ghost" href="https://github.com/JamV8/million-dollar-aisle">Code and data on GitHub</a></p>
+    <p class="src">Data: dunnhumby &ldquo;The Complete Journey&rdquo;, 2017. Every number on this page is read from the analysis output; none is typed by hand.</p>
+  </div></section>
+</main>
+
+<noscript><p class="err">This page needs JavaScript for its charts. The <a href="report.html">full report</a> works without it.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>

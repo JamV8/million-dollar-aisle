@@ -4,7 +4,7 @@
 
 **A grocery retailer has $1,000,000 for marketing. I followed 2,446 real households for a year to work out what kinds of customers it has, which of them come back, and how the money should be split.**
 
-**[Full report](report/report.html)** (rendered from `report/report.qmd`)
+**[Presentation website](https://jamv8.github.io/million-dollar-aisle/)** · **[Full report](https://jamv8.github.io/million-dollar-aisle/report.html)** (rendered from `report/report.qmd`)
 
 ## What I found
 
@@ -53,8 +53,12 @@ Rscript R/03_kmeans.R           # about half a minute (bootstrap stability)
 Rscript R/04_segments.R
 Rscript R/05_logistic.R
 Rscript R/06_budget.R           # under a minute (53,130 splits x 1,000 scenarios)
+Rscript R/07_export_site.R      # writes the two JSON files the website reads
 quarto render report/report.qmd
+cp report/report.html docs/report.html
 ```
+
+To look at the website locally, serve the `docs/` folder (for example `python3 -m http.server --directory docs`) and open the address it prints.
 
 Each script reads the output of the one before it from `data/processed/` and writes its own. Those outputs are committed, so the report can be rendered without rerunning anything. All random steps use one seed (`SEED <- 167` in `R/00_setup.R`).
 
@@ -71,18 +75,27 @@ R/
   04_segments.R         five clusters -> six named business segments
   05_logistic.R         logistic regression for returning in Oct to Dec
   06_budget.R           budget simulation, break-even, test design
+  07_export_site.R      everything the website shows, exported as JSON
 data/
   processed/            outputs of the scripts (.rds), committed
   raw/                  cached download, git-ignored, recreated by script 01
 report/
   report.qmd            the report; reads data/processed, shows every script folded
   report.html           rendered report
+docs/                   the presentation website, served by GitHub Pages
+  index.html, style.css, app.js   one scroll-driven page; 2,446 dots, one per household
+  data/                 households.json and summary.json, written by script 07
+  report.html           copy of the rendered report
 output/figures/         standalone figures
-site/                   presentation website (in progress)
+site/prototypes/        six early visual directions for the website
 project_3_customer_segmentation_retention.qmd   the assignment brief
 ```
 
 **Git.** Work is committed in small steps, one per analysis stage, on a single branch. Data that can be regenerated (`data/raw/`) is ignored; data that the report needs (`data/processed/`) is tracked so the report renders on a fresh clone.
+
+## The website
+
+The page in `docs/` tells the same story as the report for someone who will not read the report. Each dot is one household, and the dots regroup into a new chart in every section: the PCA cloud, households against sales, monthly spend, the return model, the 53,130 budget splits, and the recommended split with a button to compare it against simpler rules. The page has no numbers typed into it. Every figure on screen is read from the two JSON files that `R/07_export_site.R` writes from the analysis output.
 
 ## Data
 

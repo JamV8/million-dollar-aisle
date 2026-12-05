@@ -5,8 +5,8 @@
 # typed into it by hand: every figure on screen is read from these two files.
 #
 # Input : all data/processed/*.rds
-# Output: site/data/households.json  (one entry per household, as parallel arrays)
-#         site/data/summary.json     (segment tables, model results, budget results)
+# Output: docs/data/households.json  (one entry per household, as parallel arrays)
+#         docs/data/summary.json     (segment tables, model results, budget results)
 
 source(here::here("R", "00_setup.R"))
 library(jsonlite)
@@ -17,7 +17,7 @@ seg_out <- readRDS(file.path(DIR_PROC, "segments.rds"))
 log_out <- readRDS(file.path(DIR_PROC, "logistic.rds"))
 bud     <- readRDS(file.path(DIR_PROC, "budget.rds"))
 
-DIR_SITE <- here("site", "data")
+DIR_SITE <- here("docs", "data")
 dir.create(DIR_SITE, recursive = TRUE, showWarnings = FALSE)
 SEGMENTS <- seg_out$levels
 
@@ -35,7 +35,7 @@ households <- list(
   recency   = hh$recency,
   basket    = round(hh$avg_basket, 1),
   momentum  = round(hh$momentum, 2),
-  p_return  = round(hh$p_return, 3),
+  p_return  = round(hh$p_return, 5),
   returned  = hh$retained,
   faded     = as.integer(hh$faded),
   holdout_spend = round(hh$holdout_spend),           # dollars, Oct-Dec
@@ -54,7 +54,9 @@ summary_out <- list(
     return_rate = mean(hh$retained),
     sales_share_of_non_returners = sum(hh$monetary[hh$retained == 0]) / sum(hh$monetary),
     feature_period = c("2017-01-01", "2017-09-30"), holdout_period = c("2017-10-01", "2017-12-31"),
-    with_demographics = sum(hh$has_demographics)
+    with_demographics = sum(hh$has_demographics),
+    transaction_rows = nrow(load_transactions()),
+    test_weeks = 12
   ),
   segments = rows(prof %>% mutate(annual_spend = monetary_mean * 12 / 9, colour = unname(SEGMENT_COLORS[as.character(segment)]))),
   monthly  = rows(seg_out$monthly %>% select(segment, month, spend_per_household, period)),
