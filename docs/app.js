@@ -24,6 +24,7 @@ function pct(v,d){return (v*100).toFixed(d==null?1:d)+'%'}
 function usd(n){return '$'+fmt(n)}
 function usd2(n){return '$'+n.toFixed(2)}
 function usdk(n){return '$'+fmt(n/1000)+'K'}
+function money(n){var a=abs(n);return(n<0?'\u2212':'')+(a>=999500?'$'+(a/1e6).toFixed(2)+'M':usdk(a))}
 
 /* ---------- data ---------- */
 var S=SG.map(function(g){return{name:g.segment,households:g.households,household_share:g.pct_households,sales_share:g.sales_share,
@@ -46,6 +47,37 @@ if(allIn)MARK.push({label:'Everything on one segment, best case',eff:allIn.effic
 MARK.sort(function(a,b){return b.eff-a.eff});
 var sens={};B.sensitivity.forEach(function(r){sens[r.parameter+'.'+r.half]=r});
 
+/* ---------- the response model of R/06_budget.R, for one scenario at a time ----------
+   extra sales of a segment = cap * (1 - exp(-(dollars per household / kappa_s) ^ shape))
+   cap = responders * (delta * revenue at risk + gamma * headroom), summed over its households.
+   Inputs are the exported segment tables; the three sliders set kappa, delta and gamma and the
+   other unknowns sit at the middle of their ranges. */
+var SI=B.segment_inputs,TREAT=SET.panel_factor*(1-SET.control_share),RNG={},meanSpend=0;
+B.ranges.forEach(function(r){RNG[r.parameter]=r});
+SI.forEach(function(g){meanSpend+=g.annual_spend*g.households/N});
+function midOf(p){return(RNG[p].low+RNG[p].high)/2}
+var SIM={kappa:Math.sqrt(RNG.kappa.low*RNG.kappa.high),delta:midOf('delta'),gamma:midOf('gamma'),
+         theta:midOf('theta'),shape:midOf('shape'),lambda:midOf('lambda'),margin:SET.margin_mid},
+    simOut={gain:[],best:[],sales:0,net:0,ratio:1};
+function simRun(){
+  var U=round(1/SET.step),g=[],s,k,u,dp,from,cap,kap,r,x,v;
+  for(s=0;s<NS;s++){
+    r=SIM.lambda*SET.r_pooled+(1-SIM.lambda)*(1+SI[s].redeemers)/(2+SI[s].recipients);
+    cap=r*(SIM.delta*SI[s].at_risk_per_hh+SIM.gamma*SI[s].headroom_per_hh)*SI[s].households*TREAT;
+    kap=SIM.kappa*Math.pow(SI[s].annual_spend/meanSpend,SIM.theta);
+    x=function(share){return cap*(1-Math.exp(-Math.pow(SET.budget*share/(SI[s].households*TREAT)/kap,SIM.shape)))};
+    simOut.gain[s]=x(REC[s].share);g.push([]);for(k=0;k<=U;k++)g[s].push(x(k*SET.step));
+  }
+  /* the best split for this one scenario, in the same 5% steps: a small dynamic programme */
+  dp=[g[0].slice()];from=[];
+  for(s=1;s<NS;s++){dp.push([]);from.push([]);
+    for(u=0;u<=U;u++){v=-1;for(k=0;k<=u;k++)if(dp[s-1][u-k]+g[s][k]>v){v=dp[s-1][u-k]+g[s][k];from[s-1][u]=k}dp[s].push(v)}}
+  u=U;for(s=NS-1;s>0;s--){simOut.best[s]=from[s-1][u]*SET.step;u-=from[s-1][u]}simOut.best[0]=u*SET.step;
+  simOut.sales=0;for(s=0;s<NS;s++)simOut.sales+=simOut.gain[s];
+  simOut.net=simOut.sales*SIM.margin-SET.budget;simOut.ratio=simOut.sales/max(dp[NS-1][U],simOut.sales);
+}
+simRun();
+
 /* ---------- numbers in the text ---------- */
 var V={
   budget:usd(SET.budget),households:fmt(DS.households),rows:(DS.transaction_rows/1e6).toFixed(2)+' million',
@@ -56,7 +88,8 @@ var V={
   auc:SUM.logistic.auc_test.toFixed(3),auc_pct:pct(SUM.logistic.auc_test,0),
   not_returned:fmt(DS.not_returned),nonret_sales:pct(DS.sales_share_of_non_returners,2),
   n_splits:fmt(SET.n_splits),n_draws:fmt(SET.n_draws),step:pct(SET.step,0),
-  dot_dollars:usd(SET.budget/N),pays_back:pct(PICK[0].pays,1),weeks:DS.test_weeks
+  dot_dollars:usd(SET.budget/N),pays_back:pct(PICK[0].pays,1),weeks:DS.test_weeks,n_seg:NS,
+  test_ok:TEST.filter(function(r){return r.detectable_lift<r.breakeven_sales}).length
 };
 [].forEach.call(document.querySelectorAll('[data-v]'),function(n){var k=n.getAttribute('data-v');if(V[k]!=null)n.textContent=V[k]});
 
@@ -121,7 +154,7 @@ var cnt=[],cen=[],ZN=1.5,ZR=24,CAM=1.6;
 var EFF_LO=1,EFF_HI=0;
 (function(){var i,e;for(i=0;i<N;i++){e=B.cloud[i][NS];if(e<EFF_LO)EFF_LO=e;if(e>EFF_HI)EFF_HI=e}
   EFF_LO=floor(EFF_LO*10)/10;EFF_HI=max(EFF_HI,MARK[0].eff)+.035})();
-var CAP=.02;PICK.forEach(function(p){p.shares.forEach(function(v){if(v+.02>CAP)CAP=v+.02})});
+var CAP=.52;PICK.forEach(function(p){p.shares.forEach(function(v){if(v+.02>CAP)CAP=v+.02})});
 var YM=0;S.forEach(function(g){g.monthly_spend.forEach(function(v){if(v>YM)YM=v})});YM=Math.ceil(YM*1.08/50)*50;
 var P_MIN=.0005,P_MAX=.8,P_LO=Math.log(P_MIN),P_HI=Math.log(P_MAX);
 
@@ -139,9 +172,10 @@ function assign(sh){
   for(s=0;s<NS;s++)for(i=0;i<have[s].length;i++){asg[have[s][i]]=s;slot[have[s][i]]=i}
 }
 var cur=0;assign(PICK[0].shares);
+var recAsg=new Uint8Array(asg),recSlot=new Uint16Array(slot);
 
 /* ---------- geometry, recomputed on resize ---------- */
-var NB=9,W=0,H=0,mob=false,dpr=1,G={},copies=[].slice.call(document.querySelectorAll('.copy'));
+var NB=10,W=0,H=0,mob=false,dpr=1,G={},copies=[].slice.call(document.querySelectorAll('.copy'));
 function barGeom(A){
   var head=mob?15:24,blk=A.h/NS,barH=blk-head-(mob?5:12),barW=A.w-(mob?0:12),need=CAP*N,
       r=max(1,floor(barH/Math.sqrt(barH*barW/need)));
@@ -208,7 +242,7 @@ function layout(){
   sp.d=d;G.split=sp;
 
   /* 6 and 7: six bars made of dots */
-  G.al=barGeom(AR[6]);G.te=barGeom(AR[7]);
+  G.al=barGeom(AR[6]);G.si=barGeom(AR[7]);G.te=barGeom(AR[8]);
 }
 
 /* ---------- the arrangements: each writes a target position, size, alpha and colour for every dot ---------- */
@@ -271,6 +305,10 @@ function L_alloc(){
   var g=G.al,z=g.d*2.3,i;
   for(i=0;i<N;i++){barXY(g,asg[i],slot[i],i);ts[i]=z;ta[i]=.9;tc[i]=asg[i]}
 }
+function L_sim(){
+  var g=G.si,z=g.d*2.3,i;
+  for(i=0;i<N;i++){barXY(g,recAsg[i],recSlot[i],i);ts[i]=z;ta[i]=.9;tc[i]=recAsg[i]}
+}
 function L_test(t){
   var g=G.te,z=g.d*2.3,i,held;
   for(i=0;i<N;i++){
@@ -278,7 +316,7 @@ function L_test(t){
     ts[i]=held?z*1.5:z;ta[i]=held?1:.5;tc[i]=held?8:SEG[i];
   }
 }
-var LAY=[L_hero,L_cloud,L_bars,L_lines,L_ret,L_split,L_alloc,L_test,L_hero];
+var LAY=[L_hero,L_cloud,L_bars,L_lines,L_ret,L_split,L_alloc,L_sim,L_test,L_hero];
 
 /* ---------- canvas text ---------- */
 function txt(s,x,y,o){
@@ -472,15 +510,26 @@ function O_alloc(a,pass){
   barLabels(G.al,a,function(s){
     return[usdk(p.shares[s]*SET.budget),cur?pct(p.shares[s],0)+' OF THE BUDGET':usd2(REC[s].dollars_per_treated)+(mob?' EACH':' PER HOUSEHOLD')]});
 }
+function O_sim(a,pass){
+  var g=G.si,q=quota(simOut.best.map(function(v){return v+1e-9})),s,x,y0;
+  if(!pass)return;
+  barLabels(g,a,function(s){return['+'+money(simOut.gain[s]),mob?'SALES':'EXTRA SALES']});
+  /* amber marks: where each bar would end in the best split for this exact scenario */
+  for(s=0;s<NS;s++){
+    x=min(g.x0+Math.ceil(q[s]/g.r)*g.d+1,g.A.x+g.A.w);y0=g.A.y+s*g.blk+g.head;
+    line(x,y0-3,x,y0+g.r*g.d+3,AMB,.95*a,mob?1.5:2);
+    txt(pct(simOut.best[s],0),x+5,y0+g.r*g.d-(mob?3:5),{px:mob?7.6:10,w:700,a:a,c:AMB,halo:4});
+  }
+}
 function O_test(a,pass){
   if(!pass)return;
   barLabels(G.te,a,function(s){return[fmt(TEST[s].control)+' HELD OUT',mob?'':fmt(TEST[s].treated)+' CONTACTED']});
 }
-var OV=[O_hero,O_cloud,O_bars,O_lines,O_ret,O_split,O_alloc,O_test,O_hero],ov=[];
+var OV=[O_hero,O_cloud,O_bars,O_lines,O_ret,O_split,O_alloc,O_sim,O_test,O_hero],ov=[];
 (function(){for(var i=0;i<NB;i++)ov.push(0)})();
 
 /* ---------- transitions ---------- */
-var dir=1,trans=false,tStart=0,DUR=0,STAG=0,T0=performance.now(),last=T0,queued=false,VEIL=document.querySelector('.veil'),
+var hov=-1,dir=1,trans=false,tStart=0,DUR=0,STAG=0,T0=performance.now(),last=T0,queued=false,VEIL=document.querySelector('.veil'),
     tk=document.getElementById('tk');
 (function(){for(var i=0;i<NB;i++)tk.appendChild(document.createElement('i'))})();
 function retarget(now,dur,stag){
@@ -490,7 +539,7 @@ function retarget(now,dur,stag){
 function setBeat(b,now){
   if(b===beat)return;
   var i,first=beat<0;now=now||performance.now();
-  dir=b>beat?1:-1;beat=b;
+  dir=b>beat?1:-1;beat=b;hideTip();
   if(first){LAY[b](0);for(i=0;i<N;i++){qx[i]=tx[i];qy[i]=ty[i];qs[i]=ts[i]*.4;qa[i]=0;qc[i]=tc[i]}}
   retarget(now,2100,850);
   if(b===1)yawT=RM?0:(now-T0)/1000;
@@ -511,7 +560,7 @@ function frame(now){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.clearRect(0,0,W,H);
   for(b=0;b<NB;b++)if(ov[b]>.01)OV[b](ov[b],0,b);
   ctx.globalCompositeOperation='lighter';
-  var wob=RM||beat>=5&&beat<=7?0:(mob?.7:1.1);
+  var wob=RM||beat>=5&&beat<=8?0:(mob?.7:1.1);
   for(i=0;i<N;i++){
     x=tx[i]+sin(t*.55+ph[i])*wob;y=ty[i]+cos(t*.47+ph[i]*1.7)*wob;s=ts[i];a=ta[i];c=tc[i];c2=-1;e=1;
     if(trans){
@@ -532,6 +581,7 @@ function frame(now){
   }
   ctx.globalCompositeOperation='source-over';
   for(b=1;b<NB;b++)if(ov[b]>.01)OV[b](ov[b],1,b);
+  if(hov>=0&&!trans){ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(qx[hov],qy[hov],max(6,qs[hov]*.42),0,7);ctx.stroke()}
   ctx.globalAlpha=1;
   if(!RM)kick();
 }
@@ -551,7 +601,7 @@ function measure(){
   });
   setBeat(best);
 }
-function onScroll(){if(!tick){tick=true;requestAnimationFrame(measure)}}
+function onScroll(){hideTip();if(!tick){tick=true;requestAnimationFrame(measure)}}
 
 /* ---------- the strategy picker ---------- */
 var pickEl=document.getElementById('pick'),scoreEl=document.getElementById('score');
@@ -568,6 +618,65 @@ PICK.forEach(function(p,i){
   b.addEventListener('click',function(){choose(i)});pickEl.appendChild(b);
 });
 choose(0,true);
+
+/* ---------- the simulator: three sliders, one scenario ---------- */
+var simEl=document.getElementById('sim'),outEl=document.getElementById('out'),noteEl=document.getElementById('simnote');
+function simShow(){
+  simRun();
+  var m=simOut.sales*SIM.margin,ok=simOut.net>=0;
+  outEl.innerHTML='<div><span>Extra sales in a year</span><u></u><b>'+money(simOut.sales)+'</b></div>'+
+    '<div><span>Margin earned on them</span><u></u><b>'+money(m)+'</b></div>'+
+    '<div class="tot '+(ok?'pos':'neg')+'"><span>After the '+V.budget+' spent</span><u></u><b>'+(ok?'+':'')+money(simOut.net)+'</b></div>';
+  noteEl.innerHTML='In this case the recommended split earns <b>'+pct(simOut.ratio,0)+'</b> of what the best split would. The amber marks show that best split.';
+  kick();
+}
+[['kappa','Dollars per household it takes to change behaviour',function(v){return usd2(v)},true],
+ ['delta','Share of the at-risk sales marketing can save',function(v){return pct(v,0)}],
+ ['gamma','Share of the room to grow it can capture',function(v){return pct(v,0)}]
+].forEach(function(c){
+  var k=c[0],lo=RNG[k].low,hi=RNG[k].high,log=c[3],
+      toV=function(t){return log?lo*Math.pow(hi/lo,t):lo+(hi-lo)*t},
+      toT=function(v){return log?Math.log(v/lo)/Math.log(hi/lo):(v-lo)/(hi-lo)},
+      lab=document.createElement('label'),inp=document.createElement('input'),val=document.createElement('output'),nm=document.createElement('span');
+  nm.textContent=c[1];val.textContent=c[2](SIM[k]);
+  inp.type='range';inp.min=0;inp.max=1;inp.step=.005;inp.value=toT(SIM[k]);
+  inp.setAttribute('aria-valuetext',c[2](SIM[k]));
+  inp.addEventListener('input',function(){SIM[k]=toV(+inp.value);val.textContent=c[2](SIM[k]);inp.setAttribute('aria-valuetext',val.textContent);simShow()});
+  lab.appendChild(nm);lab.appendChild(val);lab.appendChild(inp);simEl.appendChild(lab);
+});
+simShow();
+
+/* ---------- hover (or tap) a dot to see what it stands for ---------- */
+var tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','status');document.body.appendChild(tip);
+var TIPS={1:1,2:1,3:1,4:1,5:2,8:1};
+function hideTip(){if(hov>=0||tip.style.display==='block'){hov=-1;tip.style.display='none';kick()}}
+function tipHTML(i){
+  var s,h,row;
+  if(TIPS[beat]===2){
+    row=B.cloud[i];h='<b>One way to split the '+V.budget+'</b>';
+    for(s=0;s<NS;s++)h+='<div><i style="--c:'+COL[s]+'"></i><span>'+S[s].name+'</span><em>'+pct(row[s],0)+'</em></div>';
+    return h+'<p>Earns '+pct(row[NS],0)+' of the best possible result</p>';
+  }
+  s=SEG[i];
+  return '<b><i style="--c:'+COL[s]+'"></i>'+S[s].name+'</b>'+
+    '<div><span>Spent, Jan to Sep</span><em>'+usd(D.spend[i])+'</em></div>'+
+    '<div><span>Trips</span><em>'+D.trips[i]+'</em></div>'+
+    '<div><span>Predicted to return</span><em>'+pct(D.p_return[i],1)+'</em></div>'+
+    '<div><span>Oct to Dec</span><em>'+(D.returned[i]?'spent '+usd(D.holdout_spend[i]):'did not come back')+'</em></div>';
+}
+function point(e){
+  if(!TIPS[beat]||trans||(e.target.closest&&e.target.closest('.copy,.bar'))){hideTip();return}
+  var x=e.clientX,y=e.clientY,R=e.pointerType==='touch'?22:13,best=-1,bd2=R*R,i,dx,dy,d2;
+  for(i=0;i<N;i++){if(qa[i]<.15)continue;dx=qx[i]-x;dy=qy[i]-y;d2=dx*dx+dy*dy;if(d2<bd2){bd2=d2;best=i}}
+  if(best<0){hideTip();return}
+  if(best!==hov){hov=best;tip.innerHTML=tipHTML(best)}
+  tip.style.display='block';
+  var w=tip.offsetWidth,h=tip.offsetHeight,tx0=x+16,ty0=y+16;
+  if(tx0+w>W-8)tx0=x-16-w;if(tx0<8)tx0=8;if(ty0+h>H-8)ty0=y-16-h;if(ty0<8)ty0=8;
+  tip.style.transform='translate('+round(tx0)+'px,'+round(ty0)+'px)';kick();
+}
+window.addEventListener('pointermove',function(e){if(e.pointerType!=='touch')point(e)});
+window.addEventListener('pointerdown',function(e){if(e.pointerType==='touch')point(e)});
 
 function relayout(){layout();veil();measure();kick()}
 layout();measure();kick();

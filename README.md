@@ -95,7 +95,11 @@ project_3_customer_segmentation_retention.qmd   the assignment brief
 
 ## The website
 
-The page in `docs/` tells the same story as the report for someone who will not read the report. Each dot is one household, and the dots regroup into a new chart in every section: the PCA cloud, households against sales, monthly spend, the return model, the 53,130 budget splits, and the recommended split with a button to compare it against simpler rules. The page has no numbers typed into it. Every figure on screen is read from the two JSON files that `R/07_export_site.R` writes from the analysis output.
+The page in `docs/` tells the same story as the report for someone who will not read the report. Each dot is one household, and the dots regroup into a new chart in every section: the PCA cloud, households against sales, monthly spend, the return model, the 53,130 budget splits, the recommended split with buttons to compare it against simpler rules, and the test with its control group. Pointing at a dot shows the household (or the budget split) behind it.
+
+One section is a small simulator: three sliders set the assumptions the result depends on most, and the page recomputes the extra sales, the profit or loss, and the best split for that one case. It uses the same response formula as `R/06_budget.R`, rewritten in JavaScript, with the segment inputs from the exported data.
+
+The page has no numbers typed into it. Every figure on screen is read from the two JSON files that `R/07_export_site.R` writes from the analysis output, or computed from them by that formula.
 
 ## Data
 
