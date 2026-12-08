@@ -57,6 +57,10 @@ month_spend <- function(segment_name, m) seg_out$monthly$spend_per_household[seg
 sens <- bud$sensitivity
 ```
 
+::: {.callout-note appearance="simple"}
+The same story as an interactive presentation: [jamv8.github.io/million-dollar-aisle](https://jamv8.github.io/million-dollar-aisle/). Code and data: [github.com/JamV8/million-dollar-aisle](https://github.com/JamV8/million-dollar-aisle).
+:::
+
 # 1. Executive summary
 
 A grocery retailer has \$1,000,000 for marketing and three questions: what kinds of customers it has, which of them will come back, and how to split the money. I answered them with the dunnhumby *Complete Journey* data: every purchase made in 2017 by `r num(n_hh)` households. January to September is used to describe the households. October to December is held back to check what happened next.
