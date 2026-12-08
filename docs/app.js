@@ -13,7 +13,8 @@ Promise.all([getJSON('data/households.json'),getJSON('data/summary.json')])
 
 function start(D,SUM){
 var N=D.segment.length,SG=SUM.segments,NS=SG.length,MO=SUM.months,B=SUM.budget,DS=SUM.design,SEG=D.segment;
-var COL=['#7be05a','#ffd83a','#ff4b2b','#d263c6','#ff9a2a','#8fcaff'],INK='#f4eadd',DIM='#b3a297',BG='#0d070b',HOT='#ff6a48',AMB='#ffc67a';
+/* segment colours: the same hues as the report's figures, stepped for the dark surface */
+var COL=['#3d93f0','#06b092','#ee4a4a','#d6a400','#9887ef','#e6558f'],INK='#f4eadd',DIM='#b3a297',BG='#0d070b',HOT='#ff6a48',AMB='#ffc67a';
 var MONO='"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace';
 var cv=document.getElementById('stage'),ctx=cv.getContext('2d');
 var PI=Math.PI,sin=Math.sin,cos=Math.cos,min=Math.min,max=Math.max,abs=Math.abs,floor=Math.floor,round=Math.round;
